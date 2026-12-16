@@ -3,27 +3,1024 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Engineering: Learning Notes</title>
+<title>Agentic AI Bootcamp — Course Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem; line-height: 1.6; color: #1f2328; background: #fbfaf7; }
-  h1 { font-size: 2rem; margin-bottom: .25rem; }
-  .lede { color: #57606a; margin-top: 0; }
-  ul { list-style: none; padding: 0; }
-  li { margin: 0 0 1rem; padding: 1rem 1.25rem; background: #fff; border: 1px solid #e5e2da; border-radius: 10px; }
-  a { color: #0b5cad; font-weight: 600; font-size: 1.1rem; text-decoration: none; }
-  a:hover, a:focus { text-decoration: underline; }
-  li p { margin: .25rem 0 0; color: #57606a; }
+:root{
+  --cream:#FFF6E9; --card:#FFFFFF; --ink:#17263F; --ink-soft:#46556E;
+  --tomato:#FF5E4D; --sun:#FFC43D; --teal:#17B8A6; --leaf:#58B947;
+  --grape:#8367C7; --sky:#4EA8DE;
+  --display:"Baloo 2", system-ui, sans-serif;
+  --body:"Nunito", ui-sans-serif, system-ui, sans-serif;
+  --edge:3px solid var(--ink);
+  --pop:6px 6px 0 var(--ink);
+  --pop-sm:3px 3px 0 var(--ink);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:92px}
+body{
+  margin:0; background:var(--cream); color:var(--ink);
+  font-family:var(--body); font-weight:600; font-size:16px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255,196,61,.22) 0, transparent 38%),
+    radial-gradient(circle at 88% 14%, rgba(23,184,166,.18) 0, transparent 34%),
+    radial-gradient(circle at 78% 92%, rgba(255,94,77,.14) 0, transparent 36%);
+  background-attachment:fixed;
+}
+h1,h2,h3,h4{font-family:var(--display); font-weight:800; line-height:1.08; letter-spacing:-.015em; margin:0}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1060px; margin:0 auto; padding:0 20px}
+
+/* ---------- header ---------- */
+.site-head{
+  position:sticky; top:0; z-index:40; background:rgba(255,246,233,.92);
+  backdrop-filter:blur(8px); border-bottom:var(--edge);
+}
+.site-head .wrap{display:flex; align-items:center; gap:14px; min-height:68px; flex-wrap:wrap; padding-block:10px}
+.brand{font-family:var(--display); font-weight:800; font-size:19px; margin-right:auto; display:flex; align-items:center; gap:9px}
+.brand .mark{
+  width:34px; height:34px; border:var(--edge); border-radius:11px; background:var(--sun);
+  display:grid; place-items:center; box-shadow:var(--pop-sm); flex:none; font-size:18px;
+}
+.weeknav{display:flex; gap:7px; flex-wrap:wrap}
+.wk-link{
+  font-family:var(--display); font-weight:700; font-size:14px; text-decoration:none;
+  border:2.5px solid var(--ink); border-radius:999px; background:var(--card); color:var(--ink);
+  padding:5px 13px; box-shadow:var(--pop-sm); display:inline-block;
+}
+.wk-link:hover,.wk-link:focus-visible{background:var(--sun)}
+.wk-link.is-now{background:var(--teal)}
+.wk-link.notes{background:var(--grape); color:#fff}
+.wk-link.notes:hover,.wk-link.notes:focus-visible{background:var(--sky); color:var(--ink)}
+
+/* ---------- hero ---------- */
+.hero{padding:56px 0 26px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr); gap:36px; align-items:center}
+.eyebrow{
+  display:inline-flex; align-items:center; gap:8px; font-family:var(--display); font-weight:700;
+  font-size:14px; border:2.5px solid var(--ink); border-radius:999px; background:var(--grape);
+  color:#fff; padding:5px 14px; box-shadow:var(--pop-sm); margin-bottom:18px;
+}
+h1{font-size:clamp(38px,6.4vw,62px); text-wrap:balance}
+.hero-sub{margin-top:16px; font-size:18px; color:var(--ink-soft); max-width:46ch}
+mark.hl{
+  background-image:linear-gradient(transparent 56%, rgba(255,196,61,.85) 56%);
+  background-size:0% 100%; background-repeat:no-repeat; color:inherit;
+  -webkit-box-decoration-break:clone; box-decoration-break:clone; padding:0 2px;
+}
+.in-view mark.hl{background-size:100% 100%; transition:background-size .7s cubic-bezier(.2,.8,.2,1) .25s}
+.hero-stats{display:flex; gap:12px; flex-wrap:wrap; margin-top:26px}
+.stat{border:var(--edge); border-radius:16px; background:var(--card); box-shadow:var(--pop); padding:12px 16px; min-width:110px}
+.stat b{display:block; font-family:var(--display); font-size:30px; line-height:1; font-variant-numeric:tabular-nums}
+.stat span{font-size:13px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.07em; font-weight:800}
+
+/* progress ring */
+.ringbox{justify-self:center; text-align:center}
+.ring{width:190px; height:190px; display:block; overflow:visible}
+.ring .track{fill:none; stroke:#fff; stroke-width:14}
+.ring .edge{fill:none; stroke:var(--ink); stroke-width:3}
+.ring .bar{fill:none; stroke:var(--teal); stroke-width:14; stroke-linecap:round; transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.ring-num{font-family:var(--display); font-weight:800; font-size:27px; fill:var(--ink); font-variant-numeric:tabular-nums}
+.ring-cap{font-size:9px; font-weight:800; fill:var(--ink-soft); letter-spacing:.06em; text-transform:uppercase}
+.ringbox p{margin-top:10px; font-size:14px; color:var(--ink-soft); font-weight:700}
+
+/* floating brand mark */
+.brand .mark{will-change:transform}
+
+/* ---------- marquee ---------- */
+.marquee{
+  border-top:var(--edge); border-bottom:var(--edge); background:var(--sky);
+  overflow:hidden; margin:30px 0 44px; padding:11px 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);
+}
+.mq-track{display:flex; width:max-content; animation:mq 32s linear infinite}
+.marquee:hover .mq-track,.marquee:focus-within .mq-track{animation-play-state:paused}
+.mq-track span{font-family:var(--display); font-weight:700; font-size:16px; padding:0 20px; white-space:nowrap}
+@keyframes mq{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+
+/* ---------- timeline rail ---------- */
+.rail-sec{margin-bottom:46px}
+.rail{position:relative; display:grid; grid-template-columns:repeat(5,1fr); gap:10px; padding-top:28px}
+.rail::before,.rail .fill{
+  content:""; position:absolute; top:34px; left:10%; width:80%; height:6px;
+  border-radius:999px; background:#fff; border:2.5px solid var(--ink);
+}
+.rail .fill{background:var(--leaf); border-color:var(--ink); width:0; transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.node{position:relative; text-align:center; z-index:1}
+.dot{
+  width:30px; height:30px; margin:0 auto 8px; border:var(--edge); border-radius:999px;
+  background:var(--card); box-shadow:var(--pop-sm); display:grid; place-items:center;
+}
+.dot svg{width:16px; height:16px; opacity:0; transition:opacity .2s}
+.node.done .dot{background:var(--leaf)}
+.node.done .dot svg{opacity:1}
+.node.now .dot{background:var(--sun)}
+.node .lab{font-family:var(--display); font-weight:700; font-size:13.5px}
+.node .sub{font-size:11.5px; color:var(--ink-soft); font-weight:700}
+.pulse{position:relative}
+.pulse::after{
+  content:""; position:absolute; inset:0; border-radius:999px; border:2.5px solid var(--sun);
+  animation:ping 1.9s ease-out infinite; pointer-events:none;
+}
+@keyframes ping{0%{transform:scale(1); opacity:.75} 100%{transform:scale(2.4); opacity:0}}
+
+/* ---------- week cards ---------- */
+.weeks{display:grid; gap:22px; padding-bottom:10px}
+.week{
+  border:var(--edge); border-radius:22px; background:var(--card); box-shadow:var(--pop);
+  opacity:0; transform:translateY(22px) scale(.985);
+}
+.in-view .week{opacity:1; transform:none; transition:opacity .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms), transform .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms), box-shadow .22s, translate .22s}
+.week:hover{box-shadow:10px 10px 0 var(--ink); translate:-2px -2px}
+.week.soon{background:#FFFCF6}
+.w-head{
+  width:100%; border:0; background:none; font:inherit; color:inherit; text-align:left;
+  display:flex; gap:16px; align-items:center; padding:20px 22px; cursor:pointer; border-radius:19px;
+}
+.w-num{
+  flex:none; width:54px; height:54px; border:var(--edge); border-radius:16px; display:grid; place-items:center;
+  font-family:var(--display); font-weight:800; font-size:24px; box-shadow:var(--pop-sm); background:var(--sun);
+}
+.week:nth-child(2) .w-num{background:var(--teal)}
+.week:nth-child(3) .w-num{background:var(--tomato)}
+.week:nth-child(4) .w-num{background:var(--grape); color:#fff}
+.week:nth-child(5) .w-num{background:var(--sky)}
+.w-title{flex:1; min-width:0}
+.w-title h3{font-size:21px}
+.w-title .meta{font-size:13.5px; color:var(--ink-soft); font-weight:700; margin-top:3px}
+.chev{flex:none; width:34px; height:34px; border:2.5px solid var(--ink); border-radius:11px; display:grid; place-items:center; background:var(--cream); transition:transform .3s}
+.w-head[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.w-panel{display:grid; grid-template-rows:0fr; transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
+.w-head[aria-expanded="true"] + .w-panel{grid-template-rows:1fr}
+.w-panel > div{overflow:hidden}
+.panel-in{padding:0 22px 22px; display:grid; gap:16px}
+
+.block{border:2.5px solid var(--ink); border-radius:16px; padding:15px 17px; background:var(--cream)}
+.block h4{font-size:15px; text-transform:uppercase; letter-spacing:.07em; display:flex; align-items:center; gap:8px}
+.block > p{font-size:14.5px; color:var(--ink-soft); margin-top:7px}
+
+.tasks{list-style:none; margin:12px 0 0; padding:0; display:grid; gap:10px}
+.task{display:grid; gap:9px; background:var(--card); border:2.5px solid var(--ink); border-radius:13px; padding:11px 13px}
+.task-row{display:flex; gap:12px; align-items:flex-start}
+.task label{display:flex; gap:11px; align-items:flex-start; cursor:pointer; flex:1; min-width:0}
+.task input{
+  appearance:none; flex:none; width:26px; height:26px; margin:1px 0 0; border:2.5px solid var(--ink);
+  border-radius:8px; background:#fff; cursor:pointer; position:relative; display:grid; place-items:center;
+}
+.task input:checked{background:var(--leaf)}
+.task input::after{
+  content:""; width:13px; height:8px; border-left:3px solid var(--ink); border-bottom:3px solid var(--ink);
+  transform:rotate(-45deg) scale(0); transition:transform .22s cubic-bezier(.34,1.56,.64,1);
+  margin-top:-3px;
+}
+.task input:checked::after{transform:rotate(-45deg) scale(1)}
+.task input:focus-visible{outline:3px solid var(--grape); outline-offset:2px}
+.task-body{min-width:0; display:block}
+.task-body .t{display:block; font-family:var(--display); font-weight:700; font-size:16.5px; line-height:1.25}
+.task-body .d{display:block; font-size:13.5px; color:var(--ink-soft); margin-top:4px}
+.task-body code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-size:12.5px; background:var(--cream); border:1.5px solid rgba(23,38,63,.25); border-radius:5px; padding:0 4px}
+.task input:checked ~ .task-body .t{text-decoration:line-through; opacity:.55}
+.tags{display:flex; gap:6px; flex-wrap:wrap; margin-top:7px}
+.tag{font-family:var(--display); font-weight:700; font-size:11.5px; border:2px solid var(--ink); border-radius:999px; padding:2px 9px; background:#fff; white-space:nowrap}
+.tag.all{background:var(--teal)}
+.tag.dev{background:var(--grape); color:#fff}
+.tag.due{background:var(--sun)}
+
+/* related videos */
+.vids{display:grid; grid-template-columns:repeat(auto-fill,minmax(258px,1fr)); gap:9px; margin-top:12px}
+.vid{display:flex; gap:10px; align-items:center; text-decoration:none; color:var(--ink); background:var(--card);
+  border:2.5px solid var(--ink); border-radius:12px; padding:9px 11px; font-size:13.5px; font-weight:700;
+  line-height:1.3; transition:transform .12s, box-shadow .12s}
+.vid:hover{box-shadow:3px 3px 0 var(--ink); transform:translate(-1px,-1px)}
+.vid:focus-visible{outline:3px solid var(--grape); outline-offset:2px}
+.vid .n{flex:none; width:30px; height:30px; border:2.5px solid var(--ink); border-radius:8px;
+  background:var(--tomato); display:grid; place-items:center; font-family:var(--display);
+  font-weight:800; font-size:14px; font-variant-numeric:tabular-nums}
+.vid .tri{flex:none; margin-left:auto; opacity:.5}
+.vid:hover .tri{opacity:1}
+.vid .vt{min-width:0}
+
+/* full directions */
+.dirs-toggle{
+  font:inherit; font-family:var(--display); font-weight:700; font-size:13px; cursor:pointer;
+  border:2px solid var(--ink); border-radius:999px; background:var(--cream); color:var(--ink);
+  padding:4px 12px; display:inline-flex; align-items:center; gap:7px; justify-self:start;
+}
+.dirs-toggle:hover{background:var(--sun)}
+.dirs-toggle:focus-visible{outline:3px solid var(--grape); outline-offset:2px}
+.dirs-toggle svg{transition:transform .3s}
+.dirs-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dirs{display:grid; grid-template-rows:0fr; transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
+.dirs-toggle[aria-expanded="true"] + .dirs{grid-template-rows:1fr}
+.dirs > div{overflow:hidden}
+.dirs-in{border-top:2px dashed rgba(23,38,63,.3); padding-top:13px; font-size:14px}
+.dirs-in h5{font-family:var(--display); font-size:12.5px; text-transform:uppercase; letter-spacing:.07em; margin:16px 0 7px}
+.dirs-in h5:first-child{margin-top:0}
+.dirs-in ol,.dirs-in ul{margin:0; padding-left:21px; display:grid; gap:8px}
+.dirs-in li{padding-left:2px}
+.dirs-in li b{font-family:var(--display); font-weight:700}
+.dirs-in p{margin:7px 0 0; color:var(--ink-soft)}
+.dirs-in .pt{display:block; margin-top:4px; padding-left:11px; border-left:3px solid var(--teal); color:var(--ink-soft); font-size:13.5px}
+.dirs-in code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; font-size:12.5px; background:var(--cream); border:1.5px solid rgba(23,38,63,.25); border-radius:5px; padding:1px 5px; overflow-wrap:break-word}
+.gap-note{margin-top:15px; border:2px dashed var(--tomato); border-radius:12px; background:#FFF4F2; padding:11px 14px; font-size:13.5px; color:var(--ink)}
+.gap-note b{font-family:var(--display)}
+
+.btn{
+  font-family:var(--display); font-weight:700; font-size:14.5px; text-decoration:none;
+  border:var(--edge); border-radius:13px; background:var(--card); color:var(--ink);
+  padding:8px 15px; box-shadow:4px 4px 0 var(--ink); cursor:pointer; display:inline-flex;
+  align-items:center; gap:8px; position:relative; overflow:hidden; flex:none; align-self:flex-start;
+  transition:transform .09s, box-shadow .09s;
+}
+.btn:hover{box-shadow:3px 3px 0 var(--ink); transform:translate(1px,1px)}
+.btn:active{box-shadow:0 0 0 var(--ink); transform:translate(4px,4px)}
+.btn:focus-visible{outline:3px solid var(--grape); outline-offset:3px}
+.btn.go{background:var(--tomato)}
+.btn.lesson{background:var(--sun)}
+.btn .arw{transition:transform .2s}
+.btn:hover .arw{transform:translateX(3px)}
+.ripple{position:absolute; border-radius:999px; background:rgba(23,38,63,.25); transform:scale(0); pointer-events:none; animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(1); opacity:0}}
+.btn-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+.note{border:2.5px dashed var(--ink); border-radius:16px; padding:14px 17px; background:#fff}
+.note h4{font-size:14px; text-transform:uppercase; letter-spacing:.07em}
+.note p{font-size:14.5px; color:var(--ink-soft); margin-top:6px}
+.drop{text-align:center; padding:26px 18px; border:2.5px dashed var(--ink); border-radius:16px; background:#fff}
+.drop .big{font-size:30px; display:block; margin-bottom:6px}
+.drop p{font-size:14.5px; color:var(--ink-soft); max-width:44ch; margin:0 auto}
+
+.scrollcue{display:grid; place-items:center; gap:7px; padding:2px 0 8px; color:var(--ink-soft); font-size:12.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; transition:opacity .4s}
+.scrollcue.gone{opacity:0}
+.mouse{width:24px; height:38px; border:2.5px solid var(--ink); border-radius:999px; position:relative; background:#fff}
+.mouse i{position:absolute; left:50%; top:7px; width:5px; height:5px; margin-left:-2.5px; border-radius:999px; background:var(--ink); animation:cue 1.7s ease-in-out infinite}
+@keyframes cue{0%{transform:translateY(0); opacity:1} 70%{transform:translateY(16px); opacity:0} 100%{opacity:0}}
+
+footer{border-top:var(--edge); margin-top:50px; padding:26px 0 46px; font-size:14px; color:var(--ink-soft)}
+footer .wrap{display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+
+.toast{
+  position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(140%);
+  background:var(--ink); color:var(--cream); font-family:var(--display); font-weight:700;
+  padding:11px 18px; border-radius:14px; z-index:60; transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.toast.up{transform:translateX(-50%) translateY(0)}
+
+@media (max-width:820px){
+  .hero{grid-template-columns:minmax(0,1fr); padding-top:38px; gap:26px}
+  .ringbox{justify-self:start}
+  .rail{grid-template-columns:repeat(5,1fr); gap:4px}
+  .node .sub{display:none}
+  .w-head{padding:16px}
+  .panel-in{padding:0 16px 18px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .mq-track{animation:none}
+  .mouse i{animation:none; opacity:1}
+  .pulse::after{animation:none; opacity:.4; transform:scale(1.35)}
+  .brand .mark{animation:none !important}
+  .week{opacity:1; transform:none}
+  .in-view mark.hl{transition:none}
+  .ripple{display:none}
+  *{transition-duration:.01ms !important}
+}
+@media (prefers-reduced-motion:no-preference){
+  .brand .mark{animation:bob 4.5s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-5px) rotate(3deg)}}
+}
 </style>
 </head>
 <body>
-<h1>AI Engineering</h1>
-<p class="lede">Lessons and guides, added as I learn.</p>
-<ul>
-  <!-- Add a new page: put the file in pages/ and copy one of these items. -->
-  <li><a href="pages/how-ai-gets-made.html">How AI Gets Made: Two Short Stories</a>
-      <p>Two short stories about how AI systems are built.</p></li>
-  <li><a href="pages/how-ai-actually-works.html">How AI Actually Works: A Hands-On Guide</a>
-      <p>A hands-on guide to what is going on inside.</p></li>
-</ul>
+
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">🤖</span> Agentic AI Bootcamp</div>
+    <nav class="weeknav" aria-label="Jump to a week">
+      <a class="wk-link" href="#week-1">Week 1</a>
+      <a class="wk-link is-now" href="#week-2">Week 2</a>
+      <a class="wk-link" href="#week-3">Week 3</a>
+      <a class="wk-link" href="#week-4">Week 4</a>
+      <a class="wk-link" href="#week-5">Week 5</a>
+      <a class="wk-link notes" href="notes.html">✎ Notes</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="wrap hero" id="reveal-hero">
+  <div>
+    <span class="eyebrow">For leaders &amp; builders</span>
+    <h1>Lead &amp; Build AI&nbsp;Agents</h1>
+    <p class="hero-sub">Five weeks of lessons, labs and homework. Everything lives here: <mark class="hl">one page, one place</mark>, tick things off as you go.</p>
+    <div class="hero-stats">
+      <div class="stat"><b data-count="5">0</b><span>Weeks</span></div>
+      <div class="stat"><b id="doneStat">0</b><span>Tasks done</span></div>
+      <div class="stat"><b data-count="2">0</b><span>Weeks live</span></div>
+    </div>
+  </div>
+
+  <div class="ringbox">
+    <svg class="ring" viewBox="0 0 120 120" role="img" aria-labelledby="ringTitle">
+      <title id="ringTitle">Course progress</title>
+      <circle class="track" cx="60" cy="60" r="48"></circle>
+      <circle class="edge" cx="60" cy="60" r="55.5"></circle>
+      <circle class="edge" cx="60" cy="60" r="40.5"></circle>
+      <circle class="bar" id="ringBar" cx="60" cy="60" r="48" transform="rotate(-90 60 60)"></circle>
+      <text class="ring-num" x="60" y="60" text-anchor="middle" id="ringPct">0%</text>
+      <text class="ring-cap" x="60" y="75" text-anchor="middle">complete</text>
+    </svg>
+    <p>Saved in this browser</p>
+  </div>
+</section>
+
+<div class="scrollcue wrap" id="cue" aria-hidden="true"><div class="mouse"><i></i></div><span>Scroll for the weeks</span></div>
+
+<div class="marquee" aria-hidden="true">
+  <div class="mq-track" id="mqTrack"></div>
+</div>
+
+<section class="wrap rail-sec" aria-label="Course progress by week">
+  <div class="rail" id="rail">
+    <div class="fill" id="railFill"></div>
+    <div class="node" data-week="1"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="lab">Week 1</div><div class="sub">Guessing Machine</div></div>
+    <div class="node now" data-week="2"><div class="dot pulse"><svg viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="lab">Week 2</div><div class="sub">Schemas + RAG</div></div>
+    <div class="node" data-week="3"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="lab">Week 3</div><div class="sub">To come</div></div>
+    <div class="node" data-week="4"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="lab">Week 4</div><div class="sub">To come</div></div>
+    <div class="node" data-week="5"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="lab">Week 5</div><div class="sub">To come</div></div>
+  </div>
+</section>
+
+<section class="wrap weeks" id="reveal-weeks">
+
+  <!-- WEEK 1 -->
+  <article class="week" id="week-1" style="--d:0ms">
+    <button class="w-head" aria-expanded="false" aria-controls="panel-1">
+      <span class="w-num">1</span>
+      <span class="w-title">
+        <h3>The Guessing Machine: How AI Really Works</h3>
+        <span class="meta">Lesson + 4 homework tracks + 15 videos · homework due Wed 9 Dec</span>
+      </span>
+      <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <div class="w-panel" id="panel-1" role="region" aria-label="Week 1 details"><div><div class="panel-in">
+
+      <div class="block">
+        <h4><span aria-hidden="true">📘</span> Lesson</h4>
+        <p>An interactive walk through what a language model is actually doing: chopping words into chunks, guessing the next one, the creativity dial, what it forgets, and how to ask properly.</p>
+        <div class="btn-row" style="margin-top:13px">
+          <a class="btn lesson" href="lessons/guessing-machine.html">Open the lesson <span class="arw" aria-hidden="true">→</span></a>
+          <a class="btn" href="notes.html#w1">✎ Week 1 notes</a>
+        </div>
+      </div>
+
+      <div class="block">
+        <h4><span aria-hidden="true">✍️</span> Homework</h4>
+        <p>Four tracks. Everyone does the first two; the developer tracks run the same journeys in code.</p>
+        <ul class="tasks">
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w1a" data-week="1">
+                <span class="task-body">
+                  <span class="t">HW 1a · 🌱 Life of a Token</span>
+                  <span class="d">Nine steps in a live playground: tokenize, embed, position, attention, stack, predict. Type your own prompt and every visual recomputes from your words. No API key needed.</span>
+                  <span class="tags"><span class="tag all">Everyone</span><span class="tag due">Due Wed 9 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w1a">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w1a"><div><div class="dirs-in">
+
+              <p>No API key needed. This tab is fully interactive on its own.</p>
+
+              <h5>Before you start</h5>
+              <ul>
+                <li>Type a prompt into the <b>Your query to Claude</b> box at the top, or click one of the <code>try:</code> chips such as "Why is the sky blue?", then press <b>Trace it &#8614;</b>. Every visualisation recomputes from your actual words, so pick something short and meaningful.</li>
+                <li>Navigation: click the numbered step tabs, use <b>&#8592; Back</b> and <b>Next &#8594;</b>, or press the left and right arrow keys.</li>
+              </ul>
+
+              <h5>The 9 steps</h5>
+              <ol>
+                <li><b>Start.</b> Read the intro: an LLM doesn't look anything up. It turns words into numbers, lets those numbers interact, and predicts the next word, over and over.<span class="pt">Picture the whole thing as an assembly line; each station transforms the words a little more.</span></li>
+                <li><b>Tokenize.</b> Look at how your sentence is chopped into tokens: common words stay whole, rare or long words shatter into pieces, and spaces ride along at the front. A fixed vocabulary of about 100,000 tokens can't hold every word, so sub-word pieces let the model spell out anything.<span class="pt">From here on, your sentence is just a list of token IDs, which are numbers.</span></li>
+                <li><b>Embed.</b> See each token become a long list of numbers, its embedding vector. The bars show 8 of them.<span class="pt">Words with similar meaning get similar vectors. It isn't hand-coded, it falls out of training. An embedding is GPS coordinates for meaning.</span></li>
+                <li><b>Meaning map.</b> Hover the dots. The thousand-dimension vectors are squashed onto a 2D map, each dot is one of your tokens, and related meanings cluster together.<span class="pt">The aha: meaning becomes geometry. "Close together" literally means "similar", and attention exploits exactly this.</span></li>
+                <li><b>Position.</b> A transformer looks at every token at once, so it would have no idea which word came first. See each position get a unique fingerprint, sine and cosine waves, added into its vector, so "dog bites man" is not "man bites dog".<span class="pt">Like numbering theatre seats: same people, but now everyone knows where they sit.</span></li>
+                <li><b>Attention</b>, the heart of the transformer. Study the grid: every token asks a question (its Query) and every token offers an answer (its Key), and strong matches let one word pull information (the Value) from another. Switch heads, since multiple attention heads run in parallel and each specialises, and watch how their focus differs. Notice the blank upper-right triangle, the causal mask: when predicting the next word, a token may only look at words before it. Watch the animated matrix multiply, Query &middot; Keys, play out term by term.<span class="pt">This is how "it" finds what it refers to, and how "blue" reaches back to "sky".</span></li>
+                <li><b>Feed-forward.</b> See each token sent solo through a small neural network that widens the vector about 4&times;, lights up pattern-recognising neurons, then shrinks it back. Another animated matrix multiply shows word &middot; weights.<span class="pt">Attention gathers context, feed-forward thinks privately. This is where most of the model's factual knowledge lives.</span></li>
+                <li><b>Stack &times;N.</b> Watch a packet of numbers flow down through repeated blocks of attention plus feed-forward, the output of one block feeding the next.<span class="pt">Early blocks catch grammar, deeper blocks assemble meaning, tone and reasoning. Depth is where capability comes from, and residual connections mean each block adds to the running representation rather than replacing it.</span></li>
+                <li><b>Predict.</b> See the final token's vector scored against the entire vocabulary, and Softmax turn those scores into probabilities that sum to 100%.<span class="pt">The big reveal: the model picks one word, usually the top one with a dash of randomness, appends it, and runs the whole pipeline again for the next word. One token at a time. It never plans the whole sentence first.</span></li>
+              </ol>
+
+              <h5>&#9989; Takeaway</h5>
+              <p>You should be able to explain the full path, tokenize &#8594; embed &#8594; position &#8594; attention &#8594; feed-forward &#8594; stack &#8594; next-token prediction, and why an LLM predicts rather than looks up.</p>
+
+            </div></div></div>
+          </li>
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w1b" data-week="1">
+                <span class="task-body">
+                  <span class="t">HW 1b · 🧪 GenAI Lab</span>
+                  <span class="d">Six skills in the browser: swap vendors, push temperature and top-p, make embeddings, ground an answer with RAG, watch an agent think → act → observe → answer, and send it an image.</span>
+                  <span class="tags"><span class="tag all">Everyone</span><span class="tag due">Due Wed 9 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w1b">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w1b"><div><div class="dirs-in">
+
+              <h5>Before you start</h5>
+              <ul>
+                <li>&#9889; <b>Go live</b> bar: pick a provider (Gemini, OpenAI or Claude) and paste an API key to unlock the <b>Run for real</b> buttons. With no key everything runs in demo mode. Your key stays only in your browser and goes straight to the provider.</li>
+                <li>Where you see <b>&#9998; editable</b>, change values in the code or in the controls on the right. They stay in sync.</li>
+                <li>Some labs need embeddings, so Gemini or OpenAI. Claude has no embeddings API.</li>
+              </ul>
+
+              <h5>The 8 steps</h5>
+              <ol>
+                <li><b>Overview.</b> Read the six superpowers you're about to learn: vendor toggle, temperature, embeddings, RAG, agents, vision. Orientation only.</li>
+                <li><b>The Toggle.</b> Click between the Gemini, OpenAI and Claude engine cards, and read the key line: <code>answer = llm.invoke(prompt)</code> never changes.<span class="pt">Hide the model behind one variable and you can swap vendors without rewriting your app. Your choice in the &#9889; bar is what the labs actually run on.</span></li>
+                <li><b>Temperature</b> (&#9998; editable, the creativity dial). Edit the prompt, then drag the dials: Temperature 0 to 2, Top-P 0 to 1, Top-K 1 to 100, and toggle Top-P and Top-K on or off. Click <b>Run 3&times; for real</b>, or <b>Run again</b> in demo, which sends the same prompt three times. At temp 0 the three answers are identical and deterministic; at high temp they diverge. Top-P and Top-K shrink the pool of words allowed. The code on the left updates as you drag, and the other way round.<span class="pt">LLMs predict the next word by probability, and these knobs control the randomness. Top-K is Gemini and Claude only, since OpenAI's API has no top-k.</span></li>
+                <li><b>Embeddings</b> (&#9998; editable). Edit the word list, trying other languages or your own words, then click <b>Embed for real</b> (needs Gemini or OpenAI). See the words plotted on a 2D map and ranked by cosine similarity, where 1.0 is identical meaning and 0.0 unrelated.<span class="pt">Similar meanings get similar numbers, even across languages, purely from training.</span></li>
+                <li><b>Context / RAG</b> (&#9998; editable). Type your own question and your own private facts in the context box, and toggle <b>inject into prompt</b> on and off. Click <b>Ask for real (both)</b> to compare: with no context the model guesses and hallucinates, and with context it answers correctly from your facts.<span class="pt">RAG means pasting the relevant facts into the prompt so the model can't make things up.</span></li>
+                <li><b>Agents</b> (&#9998; editable). Edit the request, which defaults to "How much to ship a 5 kg box to Paris?". The agent has one tool, <code>calculate_shipping_cost</code>. Step through the demo, or click <b>Run agent for real</b>, and watch the loop: &#129504; Think, &#128295; Act (it calls the tool with arguments it chose), &#128064; Observe (the tool result), &#9989; Answer.<span class="pt">A chatbot generates text. An agent executes: it decides when to use a tool.</span></li>
+                <li><b>Vision.</b> Upload an image, or use the demo, and click <b>Analyze for real</b>.<span class="pt">Modern models are multimodal. Encode a picture as Base64, drop it in the message, and the model looks. No OCR.</span></li>
+                <li><b>Recap.</b> Read the checklist of all six skills. You've now run real models, not just chatbots.</li>
+              </ol>
+
+              <h5>&#9989; Takeaway</h5>
+              <p>You should be able to swap vendors, control randomness with temperature, top-p and top-k, create embeddings, ground answers with RAG, build a tool-using agent, and send an image to a model.</p>
+
+            </div></div></div>
+          </li>
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w1c" data-week="1">
+                <span class="task-body">
+                  <span class="t">HW 1c · 👩🏻‍💻 Life of a Token, in code</span>
+                  <span class="d">Reproduce every step on GPT-2 with Hugging Face transformers. Colab for zero setup, or local with <code>transformers torch tiktoken numpy</code>.</span>
+                  <span class="tags"><span class="tag dev">Developer</span><span class="tag due">Due Wed 9 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/#/token" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w1c">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w1c"><div><div class="dirs-in">
+
+              <p>Reproduce every step of the journey on a real open model, GPT-2, with &#129303; transformers. Each step is a tiny function you can poke at.</p>
+
+              <h5>Setup, pick one</h5>
+              <ol>
+                <li><b>&#128640; Colab, zero setup.</b> Click <b>Open in Colab</b>, run the first <code>%pip install &#8230;</code> cell, then run the rest. No API key needed: GPT-2 downloads from Hugging Face.</li>
+                <li><b>&#128187; Local Python.</b><br>
+                  <code>python -m venv .venv &amp;&amp; source .venv/bin/activate</code> (Windows: <code>.venv\Scripts\activate</code>)<br>
+                  <code>pip install transformers torch tiktoken numpy</code><br>
+                  Notebook: <code>pip install jupyterlab &amp;&amp; jupyter lab life-of-a-token.ipynb</code>, or script: <code>python life-of-a-token.py</code></li>
+              </ol>
+
+              <h5>Run it, cell by cell</h5>
+              <ol>
+                <li><b>Load.</b> <code>GPT2LMHeadModel.from_pretrained("gpt2", output_attentions=True, output_hidden_states=True)</code> plus the tokenizer. Set <code>TEXT</code> to your prompt.</li>
+                <li><b>Tokenize.</b> <code>tokenize(text)</code> returns ids and decoded pieces, printing each token with its ID.</li>
+                <li><b>Embed.</b> <code>model.transformer.wte(ids)</code> gives vectors. <code>cosine()</code> compares two tokens: roughly 0.8 for related, 0.1 for unrelated.</li>
+                <li><b>Position.</b> <code>model.transformer.wpe(positions)</code>, added to the token embeddings, so order is now encoded.</li>
+                <li><b>Attention.</b> <code>out.attentions[layer][0, head]</code> prints a matrix. The near-zero upper right is the causal mask.</li>
+                <li><b>Stack.</b> <code>out.hidden_states</code> holds n_layers+1 tensors, and the printed drift shows how the last token's vector evolves with depth.</li>
+                <li><b>Predict.</b> <code>softmax(out.logits[0,-1])</code> plus <code>topk</code> for the next-token probabilities, and <code>model.generate(...)</code> for a greedy continuation.</li>
+              </ol>
+
+              <h5>&#129514; Experiment</h5>
+              <p>Change <code>TEXT</code> and re-run. Print a different layer or head. Swap <code>"gpt2"</code> for <code>"distilgpt2"</code> for a faster run.</p>
+
+            </div></div></div>
+          </li>
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w1d" data-week="1">
+                <span class="task-body">
+                  <span class="t">HW 1d · 👩🏻‍💻 GenAI Lab notebook</span>
+                  <span class="d">All six skills in one model-agnostic LangChain notebook. Set <code>PROVIDER</code> to gemini, openai or anthropic, then run section by section with <code>make_llm()</code> and <code>make_embeddings()</code>.</span>
+                  <span class="tags"><span class="tag dev">Developer</span><span class="tag due">Due Wed 9 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/#/genai-lab" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w1d">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w1d"><div><div class="dirs-in">
+
+              <p>All six skills in one runnable, model-agnostic LangChain notebook. This is the only Week 1 handout I have in full.</p>
+
+              <h5>Setup, pick one</h5>
+              <ol>
+                <li><b>🚀 Colab, zero setup.</b> Click <b>Open in Colab</b>, then run the first <code>%pip install …</code> cell.</li>
+                <li><b>💻 Local Python.</b><br>
+                  <code>python -m venv .venv &amp;&amp; source .venv/bin/activate</code><br>
+                  <code>pip install langchain langchain-core langchain-community langchain-google-genai langchain-openai langchain-anthropic faiss-cpu numpy</code><br>
+                  <code>jupyter lab genai-lab.ipynb</code> (or <code>python genai-lab.py</code>)</li>
+                <li>In the Setup cell, set <code>PROVIDER</code> to gemini, openai or anthropic, and paste your key when prompted. It defines <code>make_llm()</code> and <code>make_embeddings()</code>.</li>
+              </ol>
+
+              <h5>Run each section</h5>
+              <ol>
+                <li><b>Toggle.</b> <code>make_llm().invoke("…")</code>. Change <code>PROVIDER</code>, re-run, same call site.</li>
+                <li><b>Temperature.</b> <code>make_llm(temperature, top_p, top_k)</code> loops the same prompt three times. Temp 0 gives identical answers, temp 1 diverges. OpenAI ignores <code>top_k</code>.</li>
+                <li><b>Embeddings.</b> <code>embed_documents()</code> plus a <code>cosine()</code> helper. Needs Gemini or OpenAI.</li>
+                <li><b>RAG.</b> A <code>ChatPromptTemplate</code> with and without a context string.</li>
+                <li><b>Agents.</b> <code>@tool</code> plus <code>create_tool_calling_agent</code> and <code>AgentExecutor(verbose=True)</code> so you can see the trace.</li>
+                <li><b>Vision.</b> A <code>HumanMessage</code> with an <code>image_url</code> data URI, pointed at a local image.</li>
+              </ol>
+
+              <h5>🧪 Try</h5>
+              <p>Sweep temperature from 0 to 2. Add a second <code>@tool</code>. Print a full embedding similarity matrix.</p>
+
+            </div></div></div>
+          </li>
+
+        </ul>
+      </div>
+
+      <div class="block">
+        <h4><span aria-hidden="true">&#127916;</span> Related videos</h4>
+        <p>Fifteen short explainers for Week 1, numbered in the order they were listed. They read left to right, then wrap. Each opens on YouTube.</p>
+        <div class="vids">
+          <a class="vid" href="https://www.youtube.com/watch?v=g1bVuAYMRBs" target="_blank" rel="noopener"><span class="n" aria-hidden="true">01</span><span class="vt">Distinguish software, classical ML, and generative AI in plain English</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=kszh_dDfhCU" target="_blank" rel="noopener"><span class="n" aria-hidden="true">02</span><span class="vt">Why is Generative AI Different?</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=N5U3jvJUhWQ" target="_blank" rel="noopener"><span class="n" aria-hidden="true">03</span><span class="vt">Journey of your prompt through ChatGPT brain</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=0M_11llSYBc" target="_blank" rel="noopener"><span class="n" aria-hidden="true">04</span><span class="vt">Why Do LLMs Hallucinate</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=MTsx4XDPMNg" target="_blank" rel="noopener"><span class="n" aria-hidden="true">05</span><span class="vt">Types of LLM Architectures: Encoder vs Decoder vs Encoder-Decoder</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=mJHH07G5ITc" target="_blank" rel="noopener"><span class="n" aria-hidden="true">06</span><span class="vt">RNNs vs Transformers: What changed?</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=hxKFBhPoueA" target="_blank" rel="noopener"><span class="n" aria-hidden="true">07</span><span class="vt">Transformer Architecture Deep Dive: Tokenization, Embeddings &amp; Context</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=LSnPfSSsBp8" target="_blank" rel="noopener"><span class="n" aria-hidden="true">08</span><span class="vt">Multi-Head Attention: The Algorithm That Powers ChatGPT and Every Transformer</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=1ZCE1z7hFFc" target="_blank" rel="noopener"><span class="n" aria-hidden="true">09</span><span class="vt">Feed Forward Networks In Transformers Decoded: What They Really Do</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=KKmMmwnLe_Y" target="_blank" rel="noopener"><span class="n" aria-hidden="true">10</span><span class="vt">LLM Config Deep Dive: Vocabulary</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=1RjUxYNOO7Q" target="_blank" rel="noopener"><span class="n" aria-hidden="true">11</span><span class="vt">Mixture of Experts (MoE)</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=UwF8tp6J1t0" target="_blank" rel="noopener"><span class="n" aria-hidden="true">12</span><span class="vt">Reasoning Models Explained: Why DeepSeek R1 Broke The Internet</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=E8Sx9RJOdyI" target="_blank" rel="noopener"><span class="n" aria-hidden="true">13</span><span class="vt">The AI Dials: Temperature, TopK &amp; TopP Explained</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=_MxkY-fq2B4" target="_blank" rel="noopener"><span class="n" aria-hidden="true">14</span><span class="vt">Prompt Engineering Explained</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+          <a class="vid" href="https://www.youtube.com/watch?v=1kLlWxwW26w" target="_blank" rel="noopener"><span class="n" aria-hidden="true">15</span><span class="vt">Context Engineering Fundamentals: Memory, RAG, and User Profiles</span><svg class="tri" width="12" height="12" viewBox="0 0 10 12" fill="#17263F" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg></a>
+        </div>
+      </div>
+
+      <div class="note">
+        <h4><span aria-hidden="true">📎</span> My submission</h4>
+        <p>Worked through the tasks with Claude acting as a tutor, screenshotted each step, and pulled the screenshots and notes into a summary deck. Some notes cover how the activities could be used in a teaching context.</p>
+        <div class="btn-row" style="margin-top:12px">
+          <a class="btn" href="https://docs.google.com/presentation/d/12gV6MWWQ4xepCZpo4GVUgCsazI5RPSak/edit?usp=sharing&amp;ouid=113376325389924739258&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener">Open the deck <span class="arw" aria-hidden="true">↗</span></a>
+          <span style="font-size:13.5px;color:var(--ink-soft)">Submitted 11 Dec</span>
+        </div>
+      </div>
+
+    </div></div></div>
+  </article>
+
+  <!-- WEEKS 2-5 -->
+  <article class="week" id="week-2" style="--d:70ms">
+    <button class="w-head" aria-expanded="true" aria-controls="panel-2">
+      <span class="w-num">2</span>
+      <span class="w-title">
+        <h3>Robot School: How Does AI Actually Work?</h3>
+        <span class="meta">Lesson + 2 projects · structured outputs due Wed 16 Dec, RAG due Fri 18 Dec</span>
+      </span>
+      <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <div class="w-panel" id="panel-2" role="region" aria-label="Week 2 details"><div><div class="panel-in">
+
+      <div class="block">
+        <h4><span aria-hidden="true">📘</span> Lesson</h4>
+        <p>Why the robot reads in chunks and guesses the next one, what model size actually buys you, why a filled-in form beats a paragraph, keeping facts in a notebook instead of in the robot, and how behaviour gets trained in.</p>
+        <div class="btn-row" style="margin-top:13px">
+          <a class="btn lesson" href="lessons/robot-school.html">Open the lesson <span class="arw" aria-hidden="true">→</span></a>
+          <a class="btn" href="notes.html#w2">✎ Week 2 notes</a>
+        </div>
+      </div>
+
+      <div class="block">
+        <h4><span aria-hidden="true">⚙️</span> Project 1 · Tweak LLM outputs</h4>
+        <p>Stop chatting with a model and make it return strict, trustworthy data a downstream system can rely on, shown through a document-auditing pipeline.</p>
+        <ul class="tasks">
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w2a" data-week="2">
+                <span class="task-body">
+                  <span class="t">HW 2a · ⚙️ Learn to tweak LLM outputs</span>
+                  <span class="d">Identify → extract to schema → validate → decision gate. A picture goes in, a PASS or FAIL comes out, with no human typing.</span>
+                  <span class="tags"><span class="tag all">Everyone</span><span class="tag due">Due Wed 16 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/#/llm-outputs" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w2a">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w2a"><div><div class="dirs-in">
+
+              <p><b>Goal:</b> stop "chatting" with a model and instead force it to return strict, trustworthy data a downstream system can rely on, demonstrated with a document-auditing pipeline (structured output plus vision).</p>
+
+              <h5>Before you start</h5>
+              <ul>
+                <li>Use the &#9889; <b>Go live</b> bar to add a key for the <b>Run for real</b> buttons. Any provider works here. Without a key you see realistic demos.</li>
+                <li>Left panel is the code, right panel is the result.</li>
+              </ul>
+
+              <h5>The steps</h5>
+              <ol>
+                <li><b>Overview.</b> Read the pipeline: Identify &#8594; Extract to schema &#8594; Validate &#8594; Decision gate.<span class="pt">A picture goes in, a PASS or FAIL decision comes out, with no human typing.</span></li>
+                <li><b>Schema.</b> Read the <code>ShippingDocument</code> schema: sender, weight, is_international, tracking_id, confidence.<span class="pt">Instead of a chatty paragraph, the model is forced to fill in exactly these fields, so the next system, a database or an API, can trust them.</span></li>
+                <li><b>Extract and audit.</b> Upload a shipping label or document image, or use the sample, then click <b>Audit for real</b>. The model reads the image into the schema, and plain Python rules decide PASS or FAIL: weight over 50 kg fails, international with no tracking ID fails.<span class="pt">The model does the reading, deterministic code does the judging, so the verdict is auditable and never hallucinated.</span></li>
+                <li><b>Recap.</b> Read what you built. The same pipeline works for invoices, passports and insurance claims.</li>
+              </ol>
+
+            </div></div></div>
+          </li>
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w2c" data-week="2">
+                <span class="task-body">
+                  <span class="t">HW 2c · 👩‍💻 Tweak LLM outputs, in code</span>
+                  <span class="d">A Pydantic schema, <code>with_structured_output</code>, an image sent as a data URI, then plain Python rules that build an issues list and return PASS or FAIL.</span>
+                  <span class="tags"><span class="tag dev">Developer</span><span class="tag due">Due Wed 16 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/#/llm-outputs" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w2c">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w2c"><div><div class="dirs-in">
+
+              <p>Structured extraction from a document image, then deterministic rules: a typed, auditable PASS or FAIL pipeline.</p>
+
+              <h5>Setup, pick one</h5>
+              <ol>
+                <li><b>🚀 Colab.</b> Click <b>Open in Colab</b>, then run the first cell.</li>
+                <li><b>💻 Local.</b><br>
+                  <code>python -m venv .venv &amp;&amp; source .venv/bin/activate</code><br>
+                  <code>pip install langchain langchain-core langchain-community langchain-google-genai langchain-openai langchain-anthropic faiss-cpu numpy</code><br>
+                  <code>jupyter lab project-llm-outputs.ipynb</code> (or <code>python project-llm-outputs.py</code>)</li>
+                <li>Set <code>PROVIDER</code> to a vision-capable provider, paste your key, and point <code>IMAGE_PATH</code> at a local document image.</li>
+              </ol>
+
+              <h5>Run each cell</h5>
+              <ol>
+                <li><b>Schema.</b> A Pydantic <code>ShippingDocument</code>. <code>make_llm(temperature=0).with_structured_output(ShippingDocument)</code> forces that exact shape.</li>
+                <li><b>Extract.</b> A <code>HumanMessage</code> with a text part plus an <code>image_url</code> data URI returns a validated object.</li>
+                <li><b>Validate.</b> Plain Python rules build an issues list, then FAIL if there are issues, otherwise PASS.</li>
+              </ol>
+
+              <h5>🧪 Extend</h5>
+              <p>Add a field such as <code>declared_value</code> with a matching rule. Route low <code>confidence_score</code> documents to human review.</p>
+
+            </div></div></div>
+          </li>
+
+        </ul>
+      </div>
+
+      <div class="block">
+        <h4><span aria-hidden="true">📚</span> Project 2 · RAG</h4>
+        <p>Build an Oracle that answers only from approved documents and refuses everything else, the cure for confident hallucination. Also contrasts RAG with fine-tuning.</p>
+        <ul class="tasks">
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w2b" data-week="2">
+                <span class="task-body">
+                  <span class="t">HW 2b · 📚 RAG</span>
+                  <span class="d">Ingest docs → embed and index → retrieve → answer or refuse. Edit the policy list or upload your own document, then watch vector search pull the top two matches.</span>
+                  <span class="tags"><span class="tag all">Everyone</span><span class="tag due">Due Fri 18 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/#/rag" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w2b">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w2b"><div><div class="dirs-in">
+
+              <p><b>Goal:</b> build an "Oracle" that answers only from approved documents and refuses everything else, the cure for confident hallucination. This project also contrasts RAG with fine-tuning.</p>
+
+              <h5>Before you start</h5>
+              <ul>
+                <li>Add a key in the &#9889; <b>Go live</b> bar. Retrieval needs embeddings, so use Gemini or OpenAI. Claude has no embeddings API. Without a key you see demos.</li>
+              </ul>
+
+              <h5>The steps</h5>
+              <ol>
+                <li><b>Overview.</b> Read the pipeline: Ingest docs &#8594; Embed and index &#8594; Retrieve &#8594; Answer or refuse.<span class="pt">The biggest enterprise risk is confident wrong answers. This design answers strictly from your text.</span></li>
+                <li><b>Knowledge</b> (&#9998; editable and uploadable). Edit the policy list directly, one item per line, or click <b>upload .txt/.md</b> to load your own document as the knowledge base.<span class="pt">Each item becomes a vector in a search index, and your change flows live into the next step. Search is by meaning, not keywords.</span></li>
+                <li><b>Retrieve and answer.</b> Pick a sample question or type your own, then click <b>Retrieve + answer for real</b> (needs Gemini or OpenAI). Watch vector search pull the top two matching policies, and the model answer using only those, refusing out-of-bounds or jailbreak questions.<span class="pt">Retrieval plus a strict system instruction gives grounded answers, or an honest "I don't know."</span></li>
+                <li><b>RAG vs fine-tune</b> (interactive). Toggle the two buttons. They demonstrate two different jobs.
+                  <ul style="margin-top:7px">
+                    <li>&#128218; <b>RAG, new knowledge.</b> A fact changes today, so RAG reads the updated doc and answers fresh, instantly. Click <b>Answer with RAG for real</b>.</li>
+                    <li>&#129516; <b>Fine-tuning, new behaviour.</b> Browse a sample of about 5,000 tone-training pairs teaching a funny, cat-like voice, then compare the base answer with the fine-tuned answer to the same question. Click <b>Hear the tone change for real</b>.</li>
+                  </ul>
+                  <span class="pt">RAG changes what the model KNOWS, the facts, and is instant: just edit the data. Fine-tuning changes how the model BEHAVES, its tone, style and format, and is slow and costly because it is baked into the weights. Real systems often use both.</span></li>
+                <li><b>Recap.</b> Read the recap. The same pattern scales to Confluence, contracts or clinical guidelines.</li>
+              </ol>
+
+              <h5>&#9989; Takeaway</h5>
+              <p>RAG grounds answers in your data and refuses the rest. Reach for fine-tuning only when you need to change behaviour, not facts.</p>
+
+              <h5>The brief</h5>
+              <p>Build a RAG engine that absorbs proprietary company documents, searches them using vector embeddings, and answers questions strictly from its knowledge base, refusing to hallucinate anything outside it.</p>
+
+            </div></div></div>
+          </li>
+
+          <li class="task">
+            <div class="task-row">
+              <label>
+                <input type="checkbox" data-task="w2d" data-week="2">
+                <span class="task-body">
+                  <span class="t">HW 2d · 👩‍💻 RAG, in code</span>
+                  <span class="d">Strict RAG: a FAISS index, top-k retrieval, and an answer constrained to the context with an explicit refusal. Plus a look at a fine-tuning dataset for contrast.</span>
+                  <span class="tags"><span class="tag dev">Developer</span><span class="tag due">Due Fri 18 Dec</span></span>
+                </span>
+              </label>
+              <a class="btn go" href="https://priyankavergadia.github.io/life-of-a-token/#/rag" target="_blank" rel="noopener">Open <span class="arw" aria-hidden="true">↗</span></a>
+            </div>
+            <button class="dirs-toggle" aria-expanded="false" aria-controls="dirs-w2d">Full directions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="dirs" id="dirs-w2d"><div><div class="dirs-in">
+
+              <p>Strict RAG: a FAISS index, then top-k retrieval, then an answer constrained to the context with an explicit refusal.</p>
+
+              <h5>Setup, pick one</h5>
+              <ol>
+                <li><b>🚀 Colab.</b> Click <b>Open in Colab</b>, then run the first cell.</li>
+                <li><b>💻 Local.</b><br>
+                  <code>python -m venv .venv &amp;&amp; source .venv/bin/activate</code><br>
+                  <code>pip install langchain langchain-core langchain-community langchain-google-genai langchain-openai langchain-anthropic faiss-cpu numpy</code><br>
+                  <code>jupyter lab project-rag.ipynb</code> (or <code>python project-rag.py</code>)</li>
+                <li>Set <code>PROVIDER="gemini"</code> or <code>"openai"</code> and paste your key. Embeddings are required.</li>
+              </ol>
+
+              <h5>Run each cell</h5>
+              <ol>
+                <li><b>Ingest.</b> <code>FAISS.from_texts(company_policies, make_embeddings())</code> then <code>as_retriever(search_kwargs={"k": 2})</code>.</li>
+                <li><b>Answer or refuse.</b> A strict system prompt: answer only from context, else reply exactly REFUSAL. <code>ask(q)</code> retrieves, joins the docs into <code>{context}</code>, and runs <code>prompt | make_llm(0)</code>.</li>
+                <li><b>RAG vs fine-tuning.</b> Read the JSONL-style <code>finetune_dataset</code> (cat-tone pairs) and the upload, train and swap comments. These are not executed.</li>
+              </ol>
+
+              <h5>🧪 Extend</h5>
+              <p>Swap the policies for chunked PDFs with <code>PyPDFLoader</code> plus a splitter. Persist with <code>vectorstore.save_local(...)</code>. Log the retrieved chunks and their scores.</p>
+
+            </div></div></div>
+          </li>
+
+        </ul>
+      </div>
+
+    </div></div></div>
+  </article>
+
+  <article class="week soon" id="week-3" style="--d:140ms">
+    <button class="w-head" aria-expanded="false" aria-controls="panel-3">
+      <span class="w-num">3</span>
+      <span class="w-title"><h3>Week 3</h3><span class="meta">Waiting on the lesson and homework</span></span>
+      <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <div class="w-panel" id="panel-3" role="region" aria-label="Week 3 details"><div><div class="panel-in">
+      <div class="drop"><span class="big" aria-hidden="true">📥</span><p>Drop the Week 3 lesson and homework into the chat and this card fills in.</p></div>
+    </div></div></div>
+  </article>
+
+  <article class="week soon" id="week-4" style="--d:210ms">
+    <button class="w-head" aria-expanded="false" aria-controls="panel-4">
+      <span class="w-num">4</span>
+      <span class="w-title"><h3>Week 4</h3><span class="meta">Waiting on the lesson and homework</span></span>
+      <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <div class="w-panel" id="panel-4" role="region" aria-label="Week 4 details"><div><div class="panel-in">
+      <div class="drop"><span class="big" aria-hidden="true">📥</span><p>Drop the Week 4 lesson and homework into the chat and this card fills in.</p></div>
+    </div></div></div>
+  </article>
+
+  <article class="week soon" id="week-5" style="--d:280ms">
+    <button class="w-head" aria-expanded="false" aria-controls="panel-5">
+      <span class="w-num">5</span>
+      <span class="w-title"><h3>Week 5</h3><span class="meta">Waiting on the lesson and homework</span></span>
+      <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17263F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <div class="w-panel" id="panel-5" role="region" aria-label="Week 5 details"><div><div class="panel-in">
+      <div class="drop"><span class="big" aria-hidden="true">📥</span><p>Drop the Week 5 lesson and homework into the chat and this card fills in.</p></div>
+    </div></div></div>
+  </article>
+
+</section>
+
+<section class="wrap" id="extras" style="padding-bottom:6px">
+  <div class="week" style="--d:0ms; opacity:1; transform:none">
+    <div class="w-head" style="cursor:default">
+      <span class="w-num" style="background:var(--leaf)" aria-hidden="true">★</span>
+      <span class="w-title">
+        <h3>Extra lessons</h3>
+        <span class="meta">Not tied to a week yet · tell me where they belong and I will move them</span>
+      </span>
+    </div>
+    <div class="panel-in">
+      <div class="block">
+        <h4><span aria-hidden="true">📖</span> How AI Gets Made: Two Short Stories</h4>
+        <p>Eight short chapters on what actually happens before a chatbot can talk to you, and what it would cost to build one yourself. Part one is how a model gets made, part two is about voice. About a six minute read, and the arrow keys work.</p>
+        <div class="btn-row" style="margin-top:13px">
+          <a class="btn lesson" href="lessons/two-stories.html">Open the lesson <span class="arw" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="block" style="margin-top:14px">
+        <h4><span aria-hidden="true">🎮</span> How AI Actually Works: A Hands-On Guide</h4>
+        <p>Eight levels plus a boss round, nothing to install. Nesting dolls, guessing the next word, words on a map, and why it makes things up with total confidence. No maths and no coding: you poke at things and see what happens.</p>
+        <div class="btn-row" style="margin-top:13px">
+          <a class="btn lesson" href="lessons/hands-on-guide.html">Open the lesson <span class="arw" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Agentic AI Bootcamp · personal course hub</span>
+    <span>Tick boxes are saved in this browser only.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- marquee content (duplicated for a seamless loop) ---- */
+  var words = ['Vendor swap','Temperature · top-p · top-k','Embeddings','RAG','Tool-using agents','Vision','Tokenize','Attention','Think → Act → Observe → Answer'];
+  var line = words.map(function(w){ return '<span>'+w+'</span><span>·</span>'; }).join('');
+  var mq = document.getElementById('mqTrack');
+  if (mq) mq.innerHTML = line + line;
+
+  /* ---- progress store ---- */
+  var KEY = 'agentic-bootcamp-progress-v1';
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch(e){ return {}; }
+  }
+  function save(state){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ /* private mode: session only */ }
+  }
+  var state = load();
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.task input[type=checkbox]'));
+  var RING_LEN = 2 * Math.PI * 48;
+  var bar = document.getElementById('ringBar');
+  if (bar){ bar.style.strokeDasharray = RING_LEN; bar.style.strokeDashoffset = RING_LEN; }
+
+  function weekTotals(){
+    var per = {};
+    boxes.forEach(function(b){
+      var w = b.getAttribute('data-week');
+      per[w] = per[w] || {t:0, d:0};
+      per[w].t++;
+      if (b.checked) per[w].d++;
+    });
+    return per;
+  }
+
+  function paint(){
+    var done = boxes.filter(function(b){ return b.checked; }).length;
+    var total = boxes.length || 1;
+    var pct = Math.round(done / total * 100);
+
+    var ds = document.getElementById('doneStat');
+    if (ds) ds.textContent = done;
+    var pctEl = document.getElementById('ringPct');
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (bar) bar.style.strokeDashoffset = RING_LEN * (1 - done / total);
+
+    var per = weekTotals();
+    var nodes = document.querySelectorAll('.node');
+    var weeksDone = 0;
+    nodes.forEach(function(n){
+      var w = n.getAttribute('data-week');
+      var info = per[w];
+      var complete = !!(info && info.t && info.d === info.t);
+      n.classList.toggle('done', complete);
+      if (complete) weeksDone++;
+    });
+    var fill = document.getElementById('railFill');
+    if (fill) fill.style.width = (80 * (weeksDone / nodes.length)) + '%';
+  }
+
+  var toast = document.getElementById('toast');
+  var toastTimer;
+  function say(msg){
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('up');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('up'); }, 2200);
+  }
+
+  boxes.forEach(function(b){
+    var id = b.getAttribute('data-task');
+    if (state[id]) b.checked = true;
+    b.addEventListener('change', function(){
+      state[id] = b.checked;
+      save(state);
+      paint();
+      if (b.checked){
+        var per = weekTotals()[b.getAttribute('data-week')];
+        say(per && per.d === per.t ? 'Week finished. Nice.' : 'Ticked off.');
+      }
+    });
+  });
+  paint();
+
+  /* ---- accordions (week cards and the directions panels) ---- */
+  document.querySelectorAll('.w-head, .dirs-toggle').forEach(function(head){
+    head.addEventListener('click', function(){
+      var open = head.getAttribute('aria-expanded') === 'true';
+      head.setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+  });
+
+  /* ---- click ripple on buttons ---- */
+  if (!reduce){
+    document.addEventListener('pointerdown', function(e){
+      var btn = e.target.closest && e.target.closest('.btn');
+      if (!btn) return;
+      var r = btn.getBoundingClientRect();
+      var size = Math.max(r.width, r.height) * 2.2;
+      var s = document.createElement('span');
+      s.className = 'ripple';
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = (e.clientX - r.left - size / 2) + 'px';
+      s.style.top = (e.clientY - r.top - size / 2) + 'px';
+      btn.appendChild(s);
+      setTimeout(function(){ s.remove(); }, 620);
+    });
+  }
+
+  /* ---- reveal on scroll ---- */
+  var targets = document.querySelectorAll('#reveal-hero, #reveal-weeks');
+  if ('IntersectionObserver' in window && !reduce){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add('in-view'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    targets.forEach(function(t){ io.observe(t); });
+  } else {
+    targets.forEach(function(t){ t.classList.add('in-view'); });
+  }
+
+  /* ---- count up ---- */
+  document.querySelectorAll('[data-count]').forEach(function(el){
+    var end = parseInt(el.getAttribute('data-count'), 10) || 0;
+    if (reduce){ el.textContent = end; return; }
+    var t0 = null, dur = 900;
+    function step(ts){
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
+  /* ---- hide the scroll cue once they move ---- */
+  var cue = document.getElementById('cue');
+  if (cue){
+    window.addEventListener('scroll', function(){
+      cue.classList.toggle('gone', window.scrollY > 90);
+    }, { passive: true });
+  }
+
+  /* ---- nav: mark the week you're looking at ---- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.wk-link'));
+  if ('IntersectionObserver' in window){
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (!en.isIntersecting) return;
+        var id = en.target.id;
+        links.forEach(function(l){ l.classList.toggle('is-now', l.getAttribute('href') === '#' + id); });
+      });
+    }, { rootMargin: '-80px 0px -60% 0px' });
+    document.querySelectorAll('.week').forEach(function(w){ spy.observe(w); });
+  }
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Notes · Agentic AI Bootcamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  --cream:#FFF6E9; --card:#FFFFFF; --ink:#17263F; --ink-soft:#46556E;
+  --tomato:#FF5E4D; --sun:#FFC43D; --teal:#17B8A6; --leaf:#58B947;
+  --grape:#8367C7; --sky:#4EA8DE;
+  --display:"Baloo 2", system-ui, sans-serif;
+  --body:"Nunito", ui-sans-serif, system-ui, sans-serif;
+  --edge:3px solid var(--ink);
+  --pop:6px 6px 0 var(--ink);
+  --pop-sm:3px 3px 0 var(--ink);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0; background:var(--cream); color:var(--ink);
+  font-family:var(--body); font-weight:600; font-size:16px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(circle at 10% 6%, rgba(131,103,199,.16) 0, transparent 36%),
+    radial-gradient(circle at 92% 18%, rgba(255,196,61,.22) 0, transparent 34%),
+    radial-gradient(circle at 80% 94%, rgba(23,184,166,.14) 0, transparent 36%);
+  background-attachment:fixed;
+}
+h1,h2,h3{font-family:var(--display); font-weight:800; line-height:1.08; letter-spacing:-.015em; margin:0}
+p{margin:0}
+.wrap{max-width:1000px; margin:0 auto; padding:0 20px}
+
+.topbar{position:sticky; top:0; z-index:40; background:rgba(255,246,233,.93); backdrop-filter:blur(8px); border-bottom:var(--edge)}
+.topbar .wrap{display:flex; align-items:center; gap:13px; min-height:66px; flex-wrap:wrap; padding-block:9px}
+.back{
+  font-family:var(--display); font-weight:700; font-size:14px; text-decoration:none; color:var(--ink);
+  background:var(--sun); border:var(--edge); border-radius:12px; box-shadow:var(--pop-sm);
+  padding:6px 14px; display:inline-flex; align-items:center; gap:8px;
+}
+.back:hover{box-shadow:2px 2px 0 var(--ink); transform:translate(1px,1px)}
+.topbar .who{font-family:var(--display); font-weight:800; font-size:17px; margin-right:auto}
+.saveflag{font-size:12.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); opacity:0; transition:opacity .3s}
+.saveflag.on{opacity:1}
+
+header.page{padding:42px 0 18px}
+h1{font-size:clamp(34px,5.5vw,50px)}
+.lede{margin-top:14px; color:var(--ink-soft); max-width:60ch}
+
+.tabs{display:flex; gap:8px; flex-wrap:wrap; margin:26px 0 0}
+.tab{
+  font-family:var(--display); font-weight:700; font-size:14.5px; cursor:pointer;
+  border:2.5px solid var(--ink); border-radius:999px; background:var(--card); color:var(--ink);
+  padding:7px 16px; box-shadow:var(--pop-sm); display:inline-flex; align-items:center; gap:8px;
+  transition:transform .1s, box-shadow .1s;
+}
+.tab:hover{background:var(--sun)}
+.tab:focus-visible{outline:3px solid var(--grape); outline-offset:3px}
+.tab[aria-selected="true"]{background:var(--teal); box-shadow:0 0 0 var(--ink); transform:translate(2px,2px)}
+.tab .pip{width:9px; height:9px; border-radius:999px; background:var(--ink); opacity:0; transition:opacity .2s}
+.tab.has .pip{opacity:1}
+
+.pad{border:var(--edge); border-radius:22px; background:var(--card); box-shadow:var(--pop); margin-top:18px; padding:18px}
+.pad-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px}
+.pad-head h2{font-size:20px; margin-right:auto}
+.count{font-size:13px; color:var(--ink-soft); font-weight:700; font-variant-numeric:tabular-nums}
+textarea{
+  width:100%; min-height:46vh; resize:vertical; font-family:var(--body); font-weight:600;
+  font-size:15.5px; line-height:1.7; color:var(--ink); background:var(--cream);
+  border:2.5px solid var(--ink); border-radius:14px; padding:15px 16px; outline:none;
+}
+textarea:focus{border-color:var(--grape); box-shadow:0 0 0 4px rgba(131,103,199,.22)}
+textarea::placeholder{color:#8a93a4; font-weight:600}
+
+.tools{display:flex; gap:9px; flex-wrap:wrap; margin-top:14px; align-items:center}
+.btn{
+  font-family:var(--display); font-weight:700; font-size:14px; cursor:pointer;
+  border:var(--edge); border-radius:13px; background:var(--card); color:var(--ink);
+  padding:8px 15px; box-shadow:4px 4px 0 var(--ink); display:inline-flex; align-items:center; gap:8px;
+  position:relative; overflow:hidden; transition:transform .09s, box-shadow .09s;
+}
+.btn:hover{box-shadow:3px 3px 0 var(--ink); transform:translate(1px,1px)}
+.btn:active{box-shadow:0 0 0 var(--ink); transform:translate(4px,4px)}
+.btn:focus-visible{outline:3px solid var(--grape); outline-offset:3px}
+.btn.go{background:var(--teal)}
+.btn.warn{background:var(--tomato)}
+.spacer{margin-left:auto; font-size:13px; color:var(--ink-soft); font-weight:700}
+.ripple{position:absolute; border-radius:999px; background:rgba(23,38,63,.25); transform:scale(0); pointer-events:none; animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(1); opacity:0}}
+
+.warnbox{border:2.5px dashed var(--ink); border-radius:16px; background:#fff; padding:14px 17px; margin-top:22px; font-size:14px; color:var(--ink-soft)}
+.warnbox b{font-family:var(--display); color:var(--ink)}
+
+footer{border-top:var(--edge); margin-top:44px; padding:22px 0 44px; font-size:13.5px; color:var(--ink-soft)}
+
+.toast{
+  position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(140%);
+  background:var(--ink); color:var(--cream); font-family:var(--display); font-weight:700;
+  padding:11px 18px; border-radius:14px; z-index:60; transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.toast.up{transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms !important}
+  .ripple{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <a class="back" href="index.html">← Course hub</a>
+    <span class="who">My notes</span>
+    <span class="saveflag" id="saveflag">Saved</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="page">
+    <h1>My notes</h1>
+    <p class="lede">One pad per week, plus a scratch pad. Everything saves as you type. A dot on a tab means that pad has something in it.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Note pads">
+    <button class="tab" role="tab" id="tab-w1" aria-controls="pad" aria-selected="true" data-pad="w1"><span class="pip" aria-hidden="true"></span>Week 1</button>
+    <button class="tab" role="tab" id="tab-w2" aria-controls="pad" aria-selected="false" data-pad="w2"><span class="pip" aria-hidden="true"></span>Week 2</button>
+    <button class="tab" role="tab" id="tab-w3" aria-controls="pad" aria-selected="false" data-pad="w3"><span class="pip" aria-hidden="true"></span>Week 3</button>
+    <button class="tab" role="tab" id="tab-w4" aria-controls="pad" aria-selected="false" data-pad="w4"><span class="pip" aria-hidden="true"></span>Week 4</button>
+    <button class="tab" role="tab" id="tab-w5" aria-controls="pad" aria-selected="false" data-pad="w5"><span class="pip" aria-hidden="true"></span>Week 5</button>
+    <button class="tab" role="tab" id="tab-scratch" aria-controls="pad" aria-selected="false" data-pad="scratch"><span class="pip" aria-hidden="true"></span>Scratch</button>
+    <button class="tab" role="tab" id="tab-ideas" aria-controls="pad" aria-selected="false" data-pad="ideas"><span class="pip" aria-hidden="true"></span>Use in my work</button>
+  </div>
+
+  <section class="pad" id="pad" role="tabpanel" aria-labelledby="tab-w1">
+    <div class="pad-head">
+      <h2 id="padTitle">Week 1</h2>
+      <span class="count" id="count">0 words</span>
+    </div>
+    <label class="sr" for="editor" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Notes for the selected pad</label>
+    <textarea id="editor" placeholder="Start typing. What clicked, what did not, questions to ask, anything you want to come back to."></textarea>
+    <div class="tools">
+      <button class="btn go" id="dl">Download all notes (.md)</button>
+      <button class="btn" id="copy">Copy this pad</button>
+      <button class="btn warn" id="clear">Clear this pad</button>
+      <span class="spacer" id="stamp"></span>
+    </div>
+  </section>
+
+  <div class="warnbox">
+    <b>Where these live.</b> Your notes are saved in this browser on this device, not in an account. They survive closing the tab, but not clearing site data, and they do not follow you to another computer or another browser. Use <b>Download all notes</b> now and then to keep a copy you own.
+  </div>
+</main>
+
+<footer><div class="wrap">Agentic AI Bootcamp · personal course hub</div></footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = 'agentic-bootcamp-notes-v1';
+  var LABELS = { w1:'Week 1', w2:'Week 2', w3:'Week 3', w4:'Week 4', w5:'Week 5',
+                 scratch:'Scratch', ideas:'Use in my work' };
+  var editor = document.getElementById('editor');
+  var padTitle = document.getElementById('padTitle');
+  var countEl = document.getElementById('count');
+  var stampEl = document.getElementById('stamp');
+  var flag = document.getElementById('saveflag');
+  var toast = document.getElementById('toast');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var current = 'w1';
+  var warnedOnce = false;
+
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }
+    catch(e){ return {}; }
+  }
+  function persist(){
+    try { localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+    catch(e){ return false; }
+  }
+  var store = load();
+  if (!store.pads) store.pads = {};
+  if (!store.saved) store.saved = {};
+
+  var toastTimer;
+  function say(msg){
+    toast.textContent = msg;
+    toast.classList.add('up');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('up'); }, 2400);
+  }
+
+  function words(text){
+    var t = (text || '').trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  function paintTabs(){
+    tabs.forEach(function(t){
+      var pad = t.getAttribute('data-pad');
+      t.classList.toggle('has', !!(store.pads[pad] || '').trim());
+    });
+  }
+
+  function paintMeta(){
+    var n = words(editor.value);
+    countEl.textContent = n + (n === 1 ? ' word' : ' words');
+    var when = store.saved[current];
+    stampEl.textContent = when ? 'Last saved ' + when : '';
+  }
+
+  var flagTimer, saveTimer;
+  function flash(){
+    flag.classList.add('on');
+    clearTimeout(flagTimer);
+    flagTimer = setTimeout(function(){ flag.classList.remove('on'); }, 1100);
+  }
+
+  function save(){
+    store.pads[current] = editor.value;
+    store.saved[current] = new Date().toLocaleString();
+    if (persist()){
+      flash();
+    } else if (!warnedOnce){
+      warnedOnce = true;
+      say("This browser won't let the page save. Download a copy.");
+    }
+    paintTabs();
+    paintMeta();
+  }
+
+  editor.addEventListener('input', function(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 450);
+    var n = words(editor.value);
+    countEl.textContent = n + (n === 1 ? ' word' : ' words');
+  });
+  window.addEventListener('beforeunload', function(){ clearTimeout(saveTimer); save(); });
+
+  function open(pad){
+    clearTimeout(saveTimer);
+    save();
+    current = pad;
+    editor.value = store.pads[pad] || '';
+    padTitle.textContent = LABELS[pad];
+    document.getElementById('pad').setAttribute('aria-labelledby', 'tab-' + pad);
+    tabs.forEach(function(t){
+      t.setAttribute('aria-selected', t.getAttribute('data-pad') === pad ? 'true' : 'false');
+    });
+    paintMeta();
+    editor.focus();
+  }
+
+  tabs.forEach(function(t, i){
+    t.addEventListener('click', function(){ open(t.getAttribute('data-pad')); });
+    t.addEventListener('keydown', function(e){
+      var next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      if (next){ e.preventDefault(); next.focus(); open(next.getAttribute('data-pad')); }
+    });
+  });
+
+  /* ---- tools ---- */
+  document.getElementById('copy').addEventListener('click', function(){
+    var text = editor.value;
+    if (!text.trim()){ say('This pad is empty.'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(
+        function(){ say('Copied.'); },
+        function(){ fallbackCopy(text); }
+      );
+    } else { fallbackCopy(text); }
+  });
+  function fallbackCopy(text){
+    editor.select();
+    try { document.execCommand('copy'); say('Copied.'); }
+    catch(e){ say('Copy did not work. Select the text and copy it.'); }
+    window.getSelection().removeAllRanges();
+  }
+
+  document.getElementById('dl').addEventListener('click', function(){
+    save();
+    var out = ['# Agentic AI Bootcamp — my notes', '', 'Exported ' + new Date().toLocaleString(), ''];
+    var any = false;
+    Object.keys(LABELS).forEach(function(pad){
+      var body = (store.pads[pad] || '').trim();
+      if (!body) return;
+      any = true;
+      out.push('## ' + LABELS[pad], '', body, '');
+    });
+    if (!any){ say('Nothing written yet.'); return; }
+    var blob = new Blob([out.join('\n')], { type: 'text/markdown' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bootcamp-notes.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    say('Downloaded.');
+  });
+
+  document.getElementById('clear').addEventListener('click', function(){
+    if (!editor.value.trim()){ say('Already empty.'); return; }
+    if (!window.confirm('Clear the ' + LABELS[current] + ' pad? This cannot be undone.')) return;
+    editor.value = '';
+    save();
+    say('Cleared.');
+  });
+
+  /* ---- ripple ---- */
+  if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    document.addEventListener('pointerdown', function(e){
+      var btn = e.target.closest && e.target.closest('.btn');
+      if (!btn) return;
+      var r = btn.getBoundingClientRect();
+      var size = Math.max(r.width, r.height) * 2.2;
+      var s = document.createElement('span');
+      s.className = 'ripple';
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = (e.clientX - r.left - size / 2) + 'px';
+      s.style.top = (e.clientY - r.top - size / 2) + 'px';
+      btn.appendChild(s);
+      setTimeout(function(){ s.remove(); }, 620);
+    });
+  }
+
+  /* ---- start on the week in the address, else Week 1 ---- */
+  var want = (location.hash || '').replace('#', '');
+  open(LABELS[want] ? want : 'w1');
+  paintTabs();
+})();
+</script>
+</body>
+</html>
