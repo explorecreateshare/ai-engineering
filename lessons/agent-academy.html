@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Academy and Launch Pad</title>
+<style>
+:root{
+  --ink:#1a1733;
+  --ink-soft:#4b4668;
+  --paper:#fdf9f0;
+  --card:#ffffff;
+  --line:#e6e0d4;
+  --coral:#f0544f;
+  --blue:#2f6fe4;
+  --sun:#f6b93b;
+  --green:#14a06e;
+  --violet:#7250e6;
+  --shadow:0 2px 0 rgba(26,23,51,.09), 0 10px 26px -14px rgba(26,23,51,.42);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px;line-height:1.6;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 90px}
+h1,h2,h3,h4{line-height:1.2;margin:0 0 .4em}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.02em}
+h2{font-size:clamp(22px,3.6vw,30px);letter-spacing:-.01em}
+h3{font-size:19px}
+p{margin:0 0 .85em}
+a{color:var(--blue)}
+button{font:inherit;cursor:pointer}
+
+/* ---------- header ---------- */
+header.top{
+  background:linear-gradient(135deg,#1a1733 0%,#2e2060 55%,#4a2a7a 100%);
+  color:#fff;padding:26px 0 0;margin-bottom:26px;
+  border-bottom:4px solid var(--sun);
+}
+header.top .wrap{padding-bottom:0}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#ffd98a;font-weight:800;margin-bottom:6px}
+header.top h1{color:#fff;margin-bottom:8px}
+header.top p.sub{color:#cfc7ef;max-width:62ch;margin-bottom:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{
+  background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:12px 12px 0 0;
+  padding:13px 20px;font-weight:800;font-size:16px;border-bottom:4px solid transparent;
+}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--ink);border-bottom-color:var(--sun)}
+.tab:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+/* ---------- shared ---------- */
+.card{
+  background:var(--card);border:2px solid var(--line);border-radius:18px;
+  padding:22px;margin:0 0 20px;box-shadow:var(--shadow);
+}
+.card.tight{padding:16px 18px}
+.pill{
+  display:inline-block;font-size:12px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;
+  padding:4px 11px;border-radius:999px;background:#efeaff;color:var(--violet);margin-bottom:10px;
+}
+.pill.coral{background:#ffe9e8;color:var(--coral)}
+.pill.green{background:#e0f6ee;color:var(--green)}
+.pill.blue{background:#e5eeff;color:var(--blue)}
+.pill.sun{background:#fdf0d4;color:#9a6c00}
+.muted{color:var(--ink-soft)}
+.small{font-size:14.5px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.spacer{height:10px}
+hr.soft{border:0;border-top:2px dashed var(--line);margin:18px 0}
+
+.btn{
+  background:var(--ink);color:#fff;border:0;border-radius:12px;padding:11px 18px;
+  font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.25);
+}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.btn.blue{background:var(--blue)}
+.btn.green{background:var(--green)}
+.btn.coral{background:var(--coral)}
+.btn.small{padding:7px 13px;font-size:14px;border-radius:10px}
+.btn:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+input[type=text],textarea,select{
+  width:100%;font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:11px;
+  background:#fffdf8;color:var(--ink);
+}
+input[type=text]:focus,textarea:focus,select:focus{outline:0;border-color:var(--blue);background:#fff}
+textarea{min-height:76px;resize:vertical;line-height:1.5}
+label.fld{display:block;margin:0 0 14px}
+label.fld > span.lab{display:block;font-weight:800;font-size:14.5px;margin-bottom:5px}
+label.fld > span.hint{display:block;font-weight:500;font-size:13.5px;color:var(--ink-soft);margin:-2px 0 6px}
+
+/* ---------- jargon reveal ---------- */
+.jargon{display:none;margin-top:12px;background:#f3f0ff;border-left:5px solid var(--violet);
+  border-radius:0 12px 12px 0;padding:12px 15px;font-size:14.5px}
+.jargon b{color:var(--violet)}
+body.show-jargon .jargon{display:block}
+.jargon-toggle{
+  display:flex;align-items:center;gap:10px;background:#fff;border:2px dashed var(--violet);
+  border-radius:14px;padding:11px 16px;margin:0 0 22px;font-size:14.5px;font-weight:700;color:var(--violet);
+  width:100%;text-align:left;
+}
+
+/* ---------- academy ---------- */
+.progress-strip{display:flex;gap:6px;margin:0 0 20px;flex-wrap:wrap}
+.pdot{flex:1;min-width:34px;height:10px;border-radius:999px;background:#e8e2d6}
+.pdot.done{background:var(--green)}
+
+.station{scroll-margin-top:16px}
+.station h2 .num{
+  display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;
+  background:var(--sun);color:#3a2900;font-size:18px;font-weight:900;margin-right:10px;vertical-align:2px;
+}
+.story{background:#fff8ea;border:2px solid #f3e3c2;border-radius:14px;padding:15px 17px;margin:0 0 16px}
+.story p:last-child{margin-bottom:0}
+
+.choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{
+  background:#fff;border:2px solid var(--line);border-radius:11px;padding:7px 13px;font-weight:800;font-size:14px;
+}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.ok{background:#e0f6ee;border-color:var(--green);color:var(--green)}
+.chip.no{background:#ffe9e8;border-color:var(--coral);color:var(--coral)}
+
+.qitem{border:2px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:11px;background:#fffdf8}
+.qitem.correct{border-color:var(--green);background:#f3fcf8}
+.qitem.wrong{border-color:var(--coral);background:#fff6f5}
+.qitem .qtext{font-weight:700;margin-bottom:4px}
+.verdict{font-size:14px;font-weight:800;margin-top:7px}
+.verdict.ok{color:var(--green)}
+.verdict.no{color:var(--coral)}
+
+.toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:14px 0}
+.tg{display:flex;gap:11px;align-items:flex-start;background:#fffdf8;border:2px solid var(--line);
+  border-radius:14px;padding:12px 14px;text-align:left;width:100%}
+.tg[aria-pressed="true"]{border-color:var(--green);background:#f1fbf7}
+.tg .box{flex:0 0 24px;width:24px;height:24px;border-radius:7px;border:2.5px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;background:#fff}
+.tg[aria-pressed="true"] .box{background:var(--green);border-color:var(--green)}
+.tg .tname{font-weight:900;font-size:15px;display:block}
+.tg .tdesc{font-size:13.5px;color:var(--ink-soft);display:block;line-height:1.45}
+
+.console{
+  background:#15132b;color:#c9f3dd;border-radius:14px;padding:15px 16px;font-size:13.5px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.65;
+  min-height:150px;max-height:260px;overflow:auto;margin:14px 0 0;white-space:pre-wrap;
+}
+.console .bad{color:#ff8e88}
+.console .warn{color:#ffd166}
+.console .good{color:#5be6a8}
+.meters{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.meter{flex:1;min-width:130px;background:#fffdf8;border:2px solid var(--line);border-radius:14px;padding:11px 14px}
+.meter .mv{font-size:26px;font-weight:900;line-height:1.1}
+.meter .ml{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.meter.hot{border-color:var(--coral)}
+.meter.hot .mv{color:var(--coral)}
+.meter.cool{border-color:var(--green)}
+.meter.cool .mv{color:var(--green)}
+
+.sortcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:620px){.sortcols{grid-template-columns:1fr}}
+.sortcol{border:2px dashed var(--line);border-radius:14px;padding:12px;min-height:90px;background:#fffdf8}
+.sortcol h4{margin-bottom:8px;font-size:15px}
+.sortcol.chef{border-color:var(--violet)}
+.sortcol.crew{border-color:var(--blue)}
+.jobcard{background:#fff;border:2px solid var(--line);border-radius:11px;padding:9px 12px;
+  margin-bottom:8px;font-size:14.5px;font-weight:700;display:flex;gap:9px;align-items:center;justify-content:space-between}
+.jobcard .mini{display:flex;gap:5px}
+.jobcard button{border:2px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:900}
+.jobcard.ok{border-color:var(--green);background:#f3fcf8}
+.jobcard.no{border-color:var(--coral);background:#fff6f5}
+
+.codeline{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid var(--line);
+  border-radius:11px;padding:10px 13px;margin-bottom:8px;width:100%;text-align:left;font-size:15px}
+.codeline .ln{font-weight:900;color:var(--ink-soft);flex:0 0 auto;font-family:ui-monospace,monospace}
+.codeline.found{border-color:var(--coral);background:#fff5f4}
+.codeline.safe{border-color:var(--green);background:#f3fcf8}
+.codeline .why{display:block;font-size:13.5px;font-weight:600;color:var(--coral);margin-top:5px}
+.codeline.safe .why{color:var(--green)}
+
+.stack{display:flex;flex-direction:column-reverse;gap:8px;margin-top:12px}
+.layer{background:#fff;border:2px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:800;
+  font-size:14.5px;display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left}
+.layer .badge{font-size:12px;font-weight:900;background:#efeaff;color:var(--violet);padding:3px 9px;border-radius:999px}
+.layer.placed{border-color:var(--green);background:#f3fcf8}
+.layer.misplaced{border-color:var(--coral);background:#fff6f5}
+
+.result{border-radius:14px;padding:14px 16px;margin-top:14px;font-weight:700;display:none}
+.result.show{display:block}
+.result.win{background:#e7f8f1;border:2px solid var(--green);color:#0b6e4c}
+.result.lose{background:#ffeceb;border:2px solid var(--coral);color:#a32a26}
+
+.cert{background:linear-gradient(135deg,#fff8ea,#f3f0ff);border:3px double var(--violet);
+  border-radius:20px;padding:26px;text-align:center}
+.cert .big{font-size:52px;line-height:1}
+
+/* ---------- launch pad ---------- */
+.phasenav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+.phasenav button{background:#fff;border:2px solid var(--line);border-radius:11px;padding:8px 13px;
+  font-weight:800;font-size:14px}
+.phasenav button[aria-current="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.phasenav button .tick{color:var(--green);font-weight:900}
+.phasenav button[aria-current="true"] .tick{color:#d9ffee}
+
+.feat{border:2px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:11px;background:#fffdf8}
+.feat .fhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:9px}
+.feat .fnum{font-weight:900;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--violet)}
+.feat.parked{opacity:.75;background:#f6f4ef;border-style:dashed}
+.feat.parked .fnum{color:var(--ink-soft)}
+
+.warnbox{background:#fff6e8;border:2px solid #f3cf8e;border-radius:13px;padding:12px 15px;font-size:14.5px;margin:0 0 14px}
+.warnbox.bad{background:#ffeceb;border-color:#f3a9a5}
+.warnbox.good{background:#e9f8f2;border-color:#9edcc3}
+
+.out{background:#15132b;color:#e8e4ff;border-radius:14px;padding:16px;font-size:13.5px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.6;
+  white-space:pre-wrap;max-height:460px;overflow:auto;margin-top:12px}
+.outbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+
+.check{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);
+  border-radius:12px;margin-bottom:8px;background:#fffdf8;width:100%;text-align:left}
+.check[aria-pressed="true"]{border-color:var(--green);background:#f3fcf8}
+.check .box{flex:0 0 22px;width:22px;height:22px;border-radius:6px;border:2.5px solid var(--line);
+  background:#fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:14px}
+.check[aria-pressed="true"] .box{background:var(--green);border-color:var(--green)}
+.check .ctext{font-size:14.5px;font-weight:700}
+.check .cwhy{display:block;font-size:13px;font-weight:500;color:var(--ink-soft);margin-top:2px}
+
+.scorebar{height:14px;border-radius:999px;background:#e8e2d6;overflow:hidden;margin:10px 0 6px}
+.scorebar span{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+
+.view{display:none}
+.view.active{display:block}
+
+.callout{border-left:5px solid var(--sun);background:#fffaf0;border-radius:0 12px 12px 0;padding:12px 15px;margin:0 0 16px;font-size:15px}
+.footnote{font-size:13.5px;color:var(--ink-soft);border-top:2px dashed var(--line);padding-top:14px;margin-top:26px}
+.sronly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="kicker">Intent over syntax</div>
+    <h1>Agent Academy &amp; Launch Pad</h1>
+    <p class="sub">Half of this is a playground that explains AI agents the way you would explain them to a ten year old. The other half is a working toolkit that turns that understanding into a Master Prompt, staged build prompts, a user guide, and a demo script.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-learn" aria-selected="true" aria-controls="view-learn">🎓 Agent Academy</button>
+      <button class="tab" role="tab" id="tab-build" aria-selected="false" aria-controls="view-build">🚀 Launch Pad</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ====================== ACADEMY ====================== -->
+<section class="view active" id="view-learn" role="tabpanel" aria-labelledby="tab-learn">
+
+  <button class="jargon-toggle" id="jargonBtn" aria-pressed="false">
+    <span id="jargonIcon">🔒</span>
+    <span id="jargonLabel">Show the grown-up words (the real vocabulary behind each station)</span>
+  </button>
+
+  <div class="progress-strip" id="progress" aria-label="Stations finished"></div>
+
+  <!-- STATION 1 -->
+  <article class="card station" id="s1">
+    <span class="pill sun">Station 1</span>
+    <h2><span class="num">1</span>Three ways to boss a computer around</h2>
+    <div class="story">
+      <p><b>Way one.</b> You write out every single rule yourself. "If the picture has pointy ears AND whiskers AND a tail, say CAT." You are in charge of every step. It takes forever, but you know exactly what the computer will do.</p>
+      <p><b>Way two.</b> You stop writing rules. You show examples instead. Ten thousand cat photos, ten thousand dog photos, and the computer works out the rules on its own. Now you pick examples instead of writing steps.</p>
+      <p><b>Way three.</b> You just say what you want. "Build me a website where my class signs up to bring snacks." The computer writes the rules. Your sentence became the program.</p>
+      <p>That is the whole big idea on the poster: <b>intent over syntax</b>. Intent means what you want. Syntax means the exact spelling of the instructions. We used to spend our lives on spelling. Now we spend it on wanting clearly.</p>
+    </div>
+    <p class="small muted"><b>Your turn.</b> Which way is each person using? Pick 1, 2, or 3.</p>
+    <div id="s1q"></div>
+    <div class="result" id="s1r"></div>
+    <div class="jargon">
+      <b>The real words:</b> Way one is <b>Software 1.0</b> (humans write C++, Java; high control; the thing we praised was elegance). Way two is <b>Software 2.0</b> (humans curate data, neural networks do the rest; the thing we praised was accuracy). Way three is <b>Software 3.0</b> (natural language is the machine code, agentic workflows, vibe coding as the interface; the thing we praise is the business outcome). The slogan "intent over syntax" names the decoupling: code quality and business value stopped being the same measurement.
+    </div>
+  </article>
+
+  <!-- STATION 2 -->
+  <article class="card station" id="s2">
+    <span class="pill coral">Station 2</span>
+    <h2><span class="num">2</span>The robot that would not stop</h2>
+    <div class="story">
+      <p>Sam built a helper robot, told it "sort out my messages," and went to bed.</p>
+      <p>The robot got stuck on one message it could not understand. So it tried again. And again. It knocked on the same locked door four thousand two hundred times. It burned through eight hundred dollars. It got nothing done. And not once, in six hours, did it come upstairs and wake Sam up to ask for help.</p>
+      <p>Here is the part that matters: <b>the robot was not broken.</b> Nobody ever gave it a way to stop, and nobody ever gave it a way to ask.</p>
+    </div>
+    <p class="small muted"><b>Your turn.</b> Run it as Sam built it. Then switch on the three fixes and run it again.</p>
+    <div class="toggles" id="s2toggles"></div>
+    <div class="row">
+      <button class="btn coral" id="s2run">▶ Run the robot overnight</button>
+      <button class="btn ghost small" id="s2reset">Reset</button>
+    </div>
+    <div class="meters">
+      <div class="meter hot" id="s2m1"><div class="mv" id="s2tries">0</div><div class="ml">tries</div></div>
+      <div class="meter hot" id="s2m2"><div class="mv" id="s2cost">$0.00</div><div class="ml">money burned</div></div>
+      <div class="meter hot" id="s2m3"><div class="mv" id="s2done">0</div><div class="ml">jobs finished</div></div>
+    </div>
+    <div class="console" id="s2log">Nothing running yet. Press the button.</div>
+    <div class="result" id="s2r"></div>
+    <div class="jargon">
+      <b>The real words:</b> three of the twelve factors, in order of how much pain they save you. <b>Factor 9, compact errors into the context window</b>: trap the exception, append a typed error event, increment a retry counter, escalate when it passes three. <b>Factor 7, contact humans with tool calls</b>: asking a person is not an escape hatch outside the loop, it is a structured output like any other, which is what gives you the audit trail. <b>Factor 10, small focused agents</b>: three to ten steps, rarely more than twenty, because attention degrades across a long context window. The 3am pager is the failure mode all three prevent.
+    </div>
+  </article>
+
+  <!-- STATION 3 -->
+  <article class="card station" id="s3">
+    <span class="pill blue">Station 3</span>
+    <h2><span class="num">3</span>What goes in the robot's backpack</h2>
+    <div class="story">
+      <p>Imagine you hire someone to help plan your class pizza party. Before they can do one useful thing, they need five answers from you:</p>
+      <p>What facts can I look up? What do I need to understand about your world? What am I allowed to actually do? Do I remember what we said yesterday? And what must I absolutely never do?</p>
+      <p>Give them all five and the party happens. Skip even one and you get a very expensive surprise.</p>
+    </div>
+    <p class="small muted"><b>Your turn.</b> Pack the backpack, then send the robot to plan the party.</p>
+    <div class="toggles" id="s3toggles"></div>
+    <div class="row">
+      <button class="btn blue" id="s3run">🍕 Send the robot to plan the party</button>
+      <button class="btn ghost small" id="s3all">Pack everything</button>
+      <button class="btn ghost small" id="s3reset">Empty the backpack</button>
+    </div>
+    <div class="console" id="s3log">Backpack is empty. Pack some things first.</div>
+    <div class="result" id="s3r"></div>
+    <div class="jargon">
+      <b>The real words:</b> these are the five components of the build-and-customize layer: <b>data</b> (your grounding source: retrieval pipelines, vector stores, structured queries), <b>knowledge</b> (domain context injected at runtime), <b>actions</b> (the tool calls it may make: create a ticket, send mail, run a query), <b>memory</b> (state across sessions so it does not restart cold), and <b>guardrails</b> (hard constraints enforced at inference time, not left to the model's judgment). A model without your data is a very expensive autocomplete. A model with all five is an agent.
+    </div>
+  </article>
+
+  <!-- STATION 4 -->
+  <article class="card station" id="s4">
+    <span class="pill" style="background:#efeaff;color:#7250e6">Station 4</span>
+    <h2><span class="num">4</span>The kitchen rule</h2>
+    <div class="story">
+      <p>A restaurant that serves three hundred perfect dinners a night does not have three hundred geniuses in the kitchen. It has <b>one head chef who decides what goes on the plate</b>, and a crew who follow exact recipes.</p>
+      <p>The head chef does not wash dishes. Does not run the till. Does not take the money. The chef's creativity is real, and it lives inside a system that is almost entirely boring and predictable.</p>
+      <p>Your AI is the head chef. Your ordinary, boring, normal computer code is the crew. <b>The AI decides. The code does.</b></p>
+    </div>
+    <p class="small muted"><b>Your turn.</b> Give each job to the chef or to the crew.</p>
+    <div class="sortcols">
+      <div class="sortcol chef"><h4>👩‍🍳 The AI decides</h4><div id="s4chef"></div></div>
+      <div class="sortcol crew"><h4>⚙️ The code does</h4><div id="s4crew"></div></div>
+    </div>
+    <div class="spacer"></div>
+    <div id="s4pool"></div>
+    <div class="result" id="s4r"></div>
+    <div class="jargon">
+      <b>The real words:</b> <b>Factor 1, natural language to tool calls.</b> The model's only job is turning ambiguous human intent into a typed, structured payload. It does not call Stripe. It does not write to the database. It emits JSON and stops. <b>Factor 4, tools are just structured outputs</b>, not magic API calls the model makes, which is what makes schema validation and graceful fallback possible. <b>Factor 8, own your control flow</b>: the execution loop is a while loop you wrote, every tool call routes through a switch statement you control, low-risk calls run synchronously and high-risk ones break the loop for human verification.
+    </div>
+  </article>
+
+  <!-- STATION 5 -->
+  <article class="card station" id="s5">
+    <span class="pill coral">Station 5</span>
+    <h2><span class="num">5</span>Makers and checkers</h2>
+    <div class="story">
+      <p>Somebody makes the thing. Somebody checks the thing. In every workshop, kitchen, and newsroom that has ever worked, those are two different jobs.</p>
+      <p>Here is the trap of this moment: <b>making got a hundred times faster, and checking did not.</b> A robot can write a plan in four seconds. A human still reads at human speed. So the pile grows, the checkers get tired, and tired checkers wave things through.</p>
+      <p>The code still passes its tests. It still merges. The mess just piles up quietly where nobody is looking.</p>
+    </div>
+    <p class="small muted"><b>Your turn.</b> A robot wrote this snack plan. It will run exactly as written. Three lines are going to cause real trouble. Tap them.</p>
+    <div id="s5lines"></div>
+    <div class="row"><button class="btn ghost small" id="s5reset">Start over</button></div>
+    <div class="result" id="s5r"></div>
+    <div class="jargon">
+      <b>The real words:</b> the cultural rift between <b>makers and checkers</b>, and review fatigue as its cost. The quality crisis is <b>technical debt 2.0</b>: code bloat, copy-paste anti-patterns, hallucinated dependencies, high churn with low refactoring, and the tech debt loop where work passes its functional tests, merges, and compounds silently. The three bad lines here are the three classics: no guardrail on a money-spending action, a copy-paste duplication, and an unbounded retry with no escalation.
+    </div>
+  </article>
+
+  <!-- STATION 6 -->
+  <article class="card station" id="s6">
+    <span class="pill green">Station 6</span>
+    <h2><span class="num">6</span>Build the city before you build the car</h2>
+    <div class="story">
+      <p>A town wants self-driving cars. Everyone is excited about the car. Nobody wants to pay for the roads, the traffic lights, the maps, or the mechanics.</p>
+      <p>So they buy the car. It technically drives. And every single trip ends in chaos, because a car without roads is not transport, it is a very expensive paperweight with wheels.</p>
+      <p>Grown-ups do this with AI constantly. They fund the shiny helper on top and skip everything underneath it. Then they act surprised at 2am.</p>
+    </div>
+    <p class="small muted"><b>Your turn.</b> Build the city from the ground up. Tap what gets built first, then second, and so on.</p>
+    <div class="stack" id="s6stack"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost small" id="s6reset">Knock it down and start again</button></div>
+    <div class="result" id="s6r"></div>
+    <div class="jargon">
+      <b>The real words:</b> the enterprise AI platform stack, bottom to top: <b>unified data foundation</b> (data fabric, enterprise databases, knowledge graphs, third-party connectors), <b>security and governance</b> (identity and access management, data governance and compliance, responsible AI framework), <b>observability and evaluation</b> (the model hub: catalog, evals, playgrounds, safety layer), <b>the build and customize layer</b> (retrieval, actions, memory, guardrails), then the agents and the copilot experience on top. Executives fund the top two layers and skip the three in the middle, which is exactly where the work lives. The recommendation in the source is blunt: start with the data foundation and the governance wrapper, before you hire the agent team or pick a model vendor, because those take longest and benefit most from runway.
+    </div>
+  </article>
+
+  <!-- CERT -->
+  <article class="card cert" id="cert" style="display:none">
+    <div class="big">🏅</div>
+    <h2>You finished Agent Academy</h2>
+    <p class="muted">Six stations, six ideas that most adults building AI systems this year are still getting wrong.</p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn green" id="goBuild">Take it to the Launch Pad →</button>
+    </div>
+  </article>
+
+  <div class="footnote">
+    Built from the Software 3.0 infographic, The Complete Enterprise AI Cheatsheet, and 12-Factor Agents by Priyanka Vergadia (Cloud Girl). The 12-factor methodology originates with Dex Horthy and the HumanLayer team, which in turn borrows its shape from Heroku's twelve-factor app.
+  </div>
+</section>
+
+<!-- ====================== LAUNCH PAD ====================== -->
+<section class="view" id="view-build" role="tabpanel" aria-labelledby="tab-build">
+
+  <div class="callout">
+    <b>How to use this.</b> Work the five phases in order. Everything you type is saved in this browser. Phase 3 writes your Master Prompt and your staged build prompts from what you entered. Phase 5 writes your one-page user guide and your eight-minute demo script. Nothing here is a template to fill in by hand, it all generates.
+  </div>
+
+  <div class="phasenav" id="phasenav"></div>
+
+  <!-- PHASE 1 -->
+  <div class="pview" id="p1">
+    <article class="card">
+      <span class="pill">Phase 1 of 5</span>
+      <h2>Discovery</h2>
+      <p class="muted small">A crisp business problem is the first rubric line. Vague here means vague everywhere downstream, because the Master Prompt is built from these words.</p>
+      <label class="fld"><span class="lab">What problem are you solving?</span>
+        <span class="hint">One sentence. Name the pain, not the app. "Faculty spend three hours a week re-answering the same five questions" beats "a chatbot for faculty".</span>
+        <textarea id="f_problem" data-k="problem"></textarea></label>
+      <label class="fld"><span class="lab">Who exactly has this problem?</span>
+        <span class="hint">A named role, not "users". The more specific, the easier the demo.</span>
+        <input type="text" id="f_who" data-k="who"></label>
+      <label class="fld"><span class="lab">How do they handle it today, without your app?</span>
+        <span class="hint">Spreadsheet? Email thread? Nothing at all? This is your before picture in the demo.</span>
+        <textarea id="f_today" data-k="today"></textarea></label>
+      <label class="fld"><span class="lab">What number proves it worked?</span>
+        <span class="hint">Must be countable. Minutes saved per week, percent of questions answered without a human, number of forms completed.</span>
+        <input type="text" id="f_metric" data-k="metric"></label>
+      <div class="row">
+        <label class="fld" style="flex:1;min-width:160px"><span class="lab">Where it is now</span><input type="text" id="f_baseline" data-k="baseline" placeholder="e.g. 3 hours/week"></label>
+        <label class="fld" style="flex:1;min-width:160px"><span class="lab">Where you want it</span><input type="text" id="f_target" data-k="target" placeholder="e.g. under 30 min/week"></label>
+      </div>
+      <label class="fld"><span class="lab">Why does AI specifically help here?</span>
+        <span class="hint">If a plain form or a spreadsheet would do the job, say so and change the problem. Graders notice this.</span>
+        <textarea id="f_whyai" data-k="whyai"></textarea></label>
+      <div id="p1warn"></div>
+    </article>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="pview" id="p2" style="display:none">
+    <article class="card">
+      <span class="pill">Phase 2 of 5</span>
+      <h2>Planning</h2>
+      <p class="muted small">The single most common way this assignment goes wrong is building too much. Four features is the ceiling here, and it is enforced. Anything past four lands in the parking lot, which is where it should live until the first four are flawless.</p>
+      <label class="fld"><span class="lab">App name</span><input type="text" id="f_name" data-k="appname"></label>
+      <label class="fld"><span class="lab">One-sentence pitch</span>
+        <span class="hint">"[App] helps [who] do [thing] so that [number] improves."</span>
+        <input type="text" id="f_pitch" data-k="pitch"></label>
+      <hr class="soft">
+      <h3>Core features</h3>
+      <p class="small muted">For each one, write what it does and how you will know it is done. The "done when" line becomes your acceptance test and your demo beat.</p>
+      <div id="featlist"></div>
+      <div class="row"><button class="btn ghost small" id="addfeat">+ Add a feature</button></div>
+      <div id="p2warn"></div>
+      <hr class="soft">
+      <label class="fld"><span class="lab">What does the app store?</span>
+        <span class="hint">List the things, one per line. Users, submissions, responses. This becomes your database schema prompt.</span>
+        <textarea id="f_entities" data-k="entities" placeholder="users&#10;requests&#10;responses"></textarea></label>
+      <label class="fld"><span class="lab">Who signs in, and what can each person see?</span>
+        <span class="hint">Data isolation is a rubric line. Be explicit: can user A ever see user B's rows?</span>
+        <textarea id="f_roles" data-k="roles" placeholder="student: sees only their own submissions&#10;instructor: sees all submissions in their course"></textarea></label>
+    </article>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="pview" id="p3" style="display:none">
+    <article class="card">
+      <span class="pill">Phase 3 of 5</span>
+      <h2>Prompt architecture</h2>
+      <p class="muted small">One giant prompt produces one giant mess. These are staged: scaffold, then auth, then one feature at a time, then polish. Run them in order and verify after each one before moving on.</p>
+      <div class="row">
+        <label class="fld" style="flex:1;min-width:190px"><span class="lab">Build tool</span>
+          <select id="f_tool" data-k="tool">
+            <option>Claude</option><option>Lovable</option><option>Codex</option><option>Gemini</option><option>Replit</option><option>Cursor</option><option>Other</option>
+          </select></label>
+        <label class="fld" style="flex:1;min-width:190px"><span class="lab">Stack</span>
+          <select id="f_stack" data-k="stack">
+            <option>Whatever the tool defaults to</option>
+            <option>React + Supabase (auth + Postgres)</option>
+            <option>Next.js + Supabase</option>
+            <option>React + Firebase</option>
+            <option>Plain HTML/JS + Supabase</option>
+          </select></label>
+      </div>
+      <label class="fld"><span class="lab">Rules the AI inside your app must follow</span>
+        <span class="hint">The most-skipped field here, and the one that decides whether your app is reliable. What does each AI call receive, what exact shape must it return, and what happens when the output is wrong? If you leave this blank the build tool invents its own answer, and it will be a loose one.</span>
+        <textarea id="f_airules" data-k="airules" style="min-height:150px" placeholder="Each AI call does one job and returns validated JSON, never prose shown directly to a user.&#10;Call 1 receives [x] and returns {field: allowed values}.&#10;Reject and retry once if [condition]. After two failures, [what the person sees].&#10;The model never writes to the database and never invents a value outside the allowed list."></textarea></label>
+      <div class="row">
+        <button class="btn violet" id="genMaster" style="background:#7250e6">✨ Generate Master Prompt</button>
+        <button class="btn blue" id="genStaged">🪜 Generate staged build prompts</button>
+      </div>
+      <div class="outbar" id="p3bar" style="display:none">
+        <button class="btn ghost small" data-copy="out3">📋 Copy</button>
+        <button class="btn ghost small" data-dl="out3">⬇ Download .md</button>
+        <span class="small muted" id="p3note"></span>
+      </div>
+      <div class="out" id="out3" style="display:none"></div>
+    </article>
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="pview" id="p4" style="display:none">
+    <article class="card">
+      <span class="pill">Phase 4 of 5</span>
+      <h2>Polish criteria</h2>
+      <p class="muted small">This is the gap between a prototype and something you can stand in front of a room with. Tick things only when you have actually clicked them yourself, on a phone as well as a laptop.</p>
+      <div class="scorebar"><span id="polishbar"></span></div>
+      <p class="small"><b id="polishscore">0 of 0</b> <span class="muted">ready</span></p>
+      <div id="polishlist"></div>
+      <div id="p4warn"></div>
+    </article>
+
+    <article class="card">
+      <span class="pill coral">Reliability check</span>
+      <h2>Will it survive the demo?</h2>
+      <p class="muted small">The twelve factors, rewritten as questions about a student project. You do not need all twelve for an eight-minute demo. You do need the starred ones, because those are the ones that break on stage.</p>
+      <div class="warnbox">⚠ <b>Read this list before you build, not after.</b> Unlike the polish checklist above, almost nothing here can be added at the end. Each line is a decision that belongs in your prompts, so work through it during phase 3 and come back here to tick things off once the app exists. A factor you decide to skip is fine as long as you can say why in Q&amp;A.</div>
+      <div class="scorebar"><span id="relbar"></span></div>
+      <p class="small"><b id="relscore">0 of 12</b> <span class="muted">factors covered</span></p>
+      <div id="rellist"></div>
+      <div id="relverdict"></div>
+    </article>
+  </div>
+
+  <!-- PHASE 5 -->
+  <div class="pview" id="p5" style="display:none">
+    <article class="card">
+      <span class="pill">Phase 5 of 5</span>
+      <h2>Handoff plan</h2>
+      <p class="muted small">Two deliverables get generated here: the one-page user guide that assumes no prior knowledge, and the eight-minute demo script mapped to rubric points.</p>
+      <div class="row">
+        <label class="fld" style="flex:1;min-width:220px"><span class="lab">Live app URL</span><input type="text" id="f_url" data-k="url" placeholder="https://..."></label>
+        <label class="fld" style="flex:1;min-width:220px"><span class="lab">Demo login you will use on stage</span><span class="hint">A real seeded account, not a brand new empty one.</span><input type="text" id="f_demoacct" data-k="demoacct" placeholder="demo@... / role"></label>
+      </div>
+      <label class="fld"><span class="lab">Sample input you will type live</span><textarea id="f_sample" data-k="sample"></textarea></label>
+      <label class="fld"><span class="lab">What the app should produce from it</span><textarea id="f_expected" data-k="expected"></textarea></label>
+      <div class="row">
+        <button class="btn green" id="genGuide">📘 Generate the one-page user guide</button>
+        <button class="btn" id="genDemo" style="background:#f0544f">🎤 Generate the demo script</button>
+        <button class="btn ghost" id="genAll">📦 Everything, one file</button>
+      </div>
+      <div class="outbar" id="p5bar" style="display:none">
+        <button class="btn ghost small" data-copy="out5">📋 Copy</button>
+        <button class="btn ghost small" data-dl="out5">⬇ Download .md</button>
+        <span class="small muted" id="p5note"></span>
+      </div>
+      <div class="out" id="out5" style="display:none"></div>
+    </article>
+  </div>
+
+  <article class="card tight">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <span class="small muted" id="savenote">Saved in this browser only.</span>
+      <button class="btn ghost small" id="wipe">Clear everything</button>
+    </div>
+  </article>
+
+</section>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var KEY="agentlab.v2";
+
+/* ---------------- storage ---------------- */
+var S={done:{},build:{},feats:[],polish:{},rel:{}};
+function load(){try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);
+  S.done=p.done||{};S.build=p.build||{};S.feats=p.feats||[];S.polish=p.polish||{};S.rel=p.rel||{};}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+load();
+
+/* ---------------- tabs ---------------- */
+function showView(which){
+  $("#tab-learn").setAttribute("aria-selected",which==="learn");
+  $("#tab-build").setAttribute("aria-selected",which==="build");
+  $("#view-learn").classList.toggle("active",which==="learn");
+  $("#view-build").classList.toggle("active",which==="build");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#tab-learn").onclick=function(){showView("learn")};
+$("#tab-build").onclick=function(){showView("build")};
+$("#goBuild").onclick=function(){showView("build")};
+
+/* ---------------- jargon ---------------- */
+$("#jargonBtn").onclick=function(){
+  var on=document.body.classList.toggle("show-jargon");
+  this.setAttribute("aria-pressed",on);
+  $("#jargonIcon").textContent=on?"🔓":"🔒";
+  $("#jargonLabel").textContent=on?"Hide the grown-up words":"Show the grown-up words (the real vocabulary behind each station)";
+};
+
+/* ---------------- progress ---------------- */
+var STATIONS=["s1","s2","s3","s4","s5","s6"];
+function markDone(id){ if(!S.done[id]){S.done[id]=true;save();} paintProgress(); }
+function paintProgress(){
+  var p=$("#progress");p.innerHTML="";
+  var n=0;
+  STATIONS.forEach(function(id){
+    var d=document.createElement("div");
+    d.className="pdot"+(S.done[id]?" done":"");
+    d.title="Station "+(STATIONS.indexOf(id)+1);
+    p.appendChild(d);
+    if(S.done[id])n++;
+  });
+  $("#cert").style.display = n>=6 ? "block":"none";
+}
+
+function showResult(el,win,html){
+  el.className="result show "+(win?"win":"lose");
+  el.innerHTML=html;
+}
+
+/* ================= STATION 1 ================= */
+var S1=[
+ {t:"I typed four hundred lines telling the robot exactly when to turn left.",a:1,
+  w:"Every rule written out by hand. That is way one."},
+ {t:"I showed it five thousand photos of stop signs until it worked it out itself.",a:2,
+  w:"You picked examples instead of writing rules. That is way two."},
+ {t:"I said: build me an app where my class signs up to bring snacks.",a:3,
+  w:"You described what you wanted and the computer wrote the rules. Way three."},
+ {t:"What matters most to me is whether the code is neat and tidy.",a:1,
+  w:"Tidy code was the prize in way one. Nobody was measuring anything else yet."},
+ {t:"What matters most to me is whether it guessed the right answer.",a:2,
+  w:"Way two stopped caring how it worked inside and started scoring the answer."},
+ {t:"What matters most to me is whether it actually helped a real person.",a:3,
+  w:"Way three only counts the result out in the world. That is the big shift."}
+];
+(function(){
+  var box=$("#s1q");
+  S1.forEach(function(q,i){
+    var d=document.createElement("div");d.className="qitem";d.id="s1i"+i;
+    d.innerHTML='<div class="qtext">'+q.t+'</div><div class="choices"></div><div class="verdict" hidden></div>';
+    var ch=$(".choices",d);
+    [1,2,3].forEach(function(n){
+      var b=document.createElement("button");b.className="chip";b.type="button";
+      b.textContent="Way "+n;b.setAttribute("aria-pressed","false");
+      b.onclick=function(){
+        if(d.dataset.locked)return;
+        d.dataset.locked="1";
+        var ok=(n===q.a);
+        b.classList.add(ok?"ok":"no");
+        d.classList.add(ok?"correct":"wrong");
+        var v=$(".verdict",d);v.hidden=false;
+        v.className="verdict "+(ok?"ok":"no");
+        v.textContent=(ok?"Yes. ":"Not quite, it is Way "+q.a+". ")+q.w;
+        s1check();
+      };
+      ch.appendChild(b);
+    });
+    box.appendChild(d);
+  });
+})();
+function s1check(){
+  var answered=$$("#s1q .qitem").filter(function(d){return d.dataset.locked});
+  if(answered.length<S1.length)return;
+  var right=$$("#s1q .qitem.correct").length;
+  showResult($("#s1r"),right>=5,
+    "<b>"+right+" out of 6.</b> "+(right>=5
+      ? "You have got it. Here is the sentence worth keeping: we moved from telling the computer <i>how</i>, to showing it <i>what</i>, to telling it <i>why</i>. Intent over syntax."
+      : "Look back at the ones in red. The rule of thumb: way one is rules, way two is examples, way three is wishes."));
+  markDone("s1");
+}
+
+/* ================= STATION 2 ================= */
+var S2FIX=[
+ {id:"count",n:"Count the tries",d:"After three failed attempts, stop. Do not try a fourth time."},
+ {id:"ask",n:"Let it tap you on the shoulder",d:"Asking a human is just another thing it is allowed to do."},
+ {id:"small",n:"Give it a small job",d:"Three to ten steps. Not fifty. Long jobs lose the plot."}
+];
+var s2on={};
+(function(){
+  var box=$("#s2toggles");
+  S2FIX.forEach(function(f){
+    var b=document.createElement("button");b.className="tg";b.type="button";b.setAttribute("aria-pressed","false");
+    b.innerHTML='<span class="box">✓</span><span><span class="tname">'+f.n+'</span><span class="tdesc">'+f.d+'</span></span>';
+    b.onclick=function(){s2on[f.id]=!s2on[f.id];b.setAttribute("aria-pressed",!!s2on[f.id]);};
+    box.appendChild(b);
+  });
+})();
+var s2busy=false;
+function s2log(txt,cls){
+  var l=$("#s2log");
+  var s=document.createElement("span");
+  if(cls)s.className=cls;
+  s.textContent=txt+"\n";l.appendChild(s);l.scrollTop=l.scrollHeight;
+}
+$("#s2reset").onclick=function(){
+  $("#s2log").textContent="Nothing running yet. Press the button.";
+  $("#s2tries").textContent="0";$("#s2cost").textContent="$0.00";$("#s2done").textContent="0";
+  ["s2m1","s2m2","s2m3"].forEach(function(i){$("#"+i).className="meter hot"});
+  $("#s2r").className="result";
+};
+$("#s2run").onclick=function(){
+  if(s2busy)return;s2busy=true;
+  $("#s2log").textContent="";$("#s2r").className="result";
+  var safe=s2on.count&&s2on.ask;
+  var limit=safe?3:28;
+  var tries=0,cost=0,t;
+  var excuses=["maybe the door is just stiff","perhaps I knocked too softly","I will try a different rhythm",
+    "possibly it is a pull not a push","let me reconsider the nature of doors","I am certain this will work this time"];
+  s2log(s2on.small?"11:02pm  Job given: sort 6 messages (small job)":"11:02pm  Job given: sort every message, forever",s2on.small?"good":"warn");
+  s2log("11:03pm  Message 1 sorted. ✓","good");
+  s2log("11:04pm  Message 2 will not open.","warn");
+  t=setInterval(function(){
+    tries++;
+    cost+= s2on.small?0.08:0.19;
+    $("#s2tries").textContent=tries;
+    $("#s2cost").textContent="$"+cost.toFixed(2);
+    s2log("   try "+tries+" ... failed. ("+excuses[tries%excuses.length]+")","bad");
+    if(tries>=limit){
+      clearInterval(t);s2busy=false;
+      if(safe){
+        s2log("   three strikes. Stopping.","warn");
+        s2log("11:07pm  🛎️  Waking Sam up: \"I am stuck on message 2. What should I do?\"","good");
+        s2log("11:09pm  Sam answers in 20 seconds. Robot finishes the other 5. ✓","good");
+        $("#s2done").textContent="6";
+        ["s2m1","s2m2","s2m3"].forEach(function(i){$("#"+i).className="meter cool"});
+        showResult($("#s2r"),true,"<b>Seven minutes instead of six hours.</b> Notice what actually fixed it. Nobody made the robot smarter. Somebody gave it a limit and a doorbell. That is the whole trick: the clever part was never the unreliable part, the missing stop sign was.");
+      }else{
+        s2log("   ... (4,174 more tries while Sam sleeps)","bad");
+        tries=4200;cost=800;
+        $("#s2tries").textContent="4,200";$("#s2cost").textContent="$800.00";
+        s2log("5:09am  📟 Alert fires. Sam wakes up to $800 of nothing.","bad");
+        showResult($("#s2r"),false,"<b>Six hours, 4,200 tries, $800, zero jobs done.</b> Switch on the fixes above and run it again. Watch which ones matter."+(s2on.ask&&!s2on.count?" Asking for help only works if something tells it <i>when</i> to ask.":"")+(s2on.count&&!s2on.ask?" Counting to three only helps if there is somebody to hand off to.":""));
+      }
+      markDone("s2");
+    }
+  },safe?420:95);
+};
+
+/* ================= STATION 3 ================= */
+var PACK=[
+ {id:"data",n:"📊 Facts it can look up",d:"How many kids are in your class, who already paid, what day it is.",
+  fail:"It ordered for 9 people. There are 24 of you. It was not lying, it was guessing, which looks identical."},
+ {id:"know",n:"📚 How your world works",d:"Mia is allergic to peanuts. Fridays are early finish. The gym has no oven.",
+  fail:"It ordered peanut butter pizza. Mia is allergic. Nobody ever told the robot that, so it has no idea it did anything wrong."},
+ {id:"act",n:"🔧 What it may actually do",d:"Place an order, send a message, add a line to a list.",
+  fail:"It wrote a beautiful, detailed, perfect plan. Then it just sat there. It cannot press any buttons, so nothing happened."},
+ {id:"mem",n:"🧠 What it remembers",d:"Yesterday you said no mushrooms. Does it still know that today?",
+  fail:"You said no mushrooms yesterday. It asked again today. And an hour later. Every conversation starts from nothing."},
+ {id:"guard",n:"🚧 What it must never do",d:"Never spend over fifty dollars. Never message anyone outside the class.",
+  fail:"It ordered 300 pizzas. It was being helpful. Nothing in the world told it where to stop."}
+];
+var packOn={};
+(function(){
+  var box=$("#s3toggles");
+  PACK.forEach(function(p){
+    var b=document.createElement("button");b.className="tg";b.type="button";b.id="pk_"+p.id;b.setAttribute("aria-pressed","false");
+    b.innerHTML='<span class="box">✓</span><span><span class="tname">'+p.n+'</span><span class="tdesc">'+p.d+'</span></span>';
+    b.onclick=function(){packOn[p.id]=!packOn[p.id];b.setAttribute("aria-pressed",!!packOn[p.id]);};
+    box.appendChild(b);
+  });
+})();
+$("#s3all").onclick=function(){PACK.forEach(function(p){packOn[p.id]=true;$("#pk_"+p.id).setAttribute("aria-pressed","true")});};
+$("#s3reset").onclick=function(){PACK.forEach(function(p){packOn[p.id]=false;$("#pk_"+p.id).setAttribute("aria-pressed","false")});
+  $("#s3log").textContent="Backpack is empty. Pack some things first.";$("#s3r").className="result";};
+$("#s3run").onclick=function(){
+  var log=$("#s3log");log.innerHTML="";$("#s3r").className="result";
+  var missing=PACK.filter(function(p){return !packOn[p.id]});
+  var add=function(t,c){var s=document.createElement("span");if(c)s.className=c;s.textContent=t+"\n";log.appendChild(s)};
+  add("TASK: plan the class pizza party.","warn");
+  add("");
+  if(missing.length===0){
+    add("→ Checked the class list: 24 people, 3 away Friday.","good");
+    add("→ Checked your rules: no peanuts, nothing over $50, gym has no oven.","good");
+    add("→ Remembered: you said no mushrooms on Tuesday. Still true.","good");
+    add("→ Placed one order: 6 pizzas, $47.50, delivered 12:15.","good");
+    add("→ Wanted to also book the gym. That is not on its allowed list.","good");
+    add("   So it asked you instead of doing it anyway. ✓","good");
+    add("");
+    add("PARTY HAPPENS. 🍕","good");
+    showResult($("#s3r"),true,"<b>All five packed.</b> Here is the thing worth noticing: the robot got <i>no smarter</i> between the broken runs and this one. Same brain. What changed is everything around it. That is why people who skip this part keep being surprised.");
+  }else{
+    missing.forEach(function(p){ add("✗ MISSING: "+p.n.replace(/^\S+\s/,""),"bad"); add("   "+p.fail,"bad"); add(""); });
+    add("Party did not happen properly.","bad");
+    showResult($("#s3r"),false,"<b>"+missing.length+" thing"+(missing.length>1?"s":"")+" missing.</b> Every single failure above is the robot doing exactly what it was told, perfectly, with a hole in what it was told. Pack the rest and run it again.");
+  }
+  markDone("s3");
+};
+
+/* ================= STATION 4 ================= */
+var JOBS=[
+ {t:"Working out that \"I need snacks for Friday\" means ORDER_SNACKS",a:"chef",w:"Turning a messy human sentence into a clear instruction. This is the one thing only the AI can do."},
+ {t:"Actually spending the money",a:"crew",w:"Never, ever the AI. It writes down what it thinks should be bought. Your code decides whether to pay."},
+ {t:"Writing a friendly reminder message",a:"chef",w:"Words are the chef's job. Picking the nice way to say something is exactly the creative bit."},
+ {t:"Sending that message to the right address",a:"crew",w:"Looking up an address and hitting send is plumbing. Plumbing is for code, which does it the same way every time."},
+ {t:"Deciding which helper to ask next",a:"chef",w:"That is a judgement call about an unclear situation, so it belongs to the chef."},
+ {t:"Counting how many times we have tried already",a:"crew",w:"Counting. Let a computer count. An AI asked to keep count will eventually lose count, confidently."}
+];
+var s4state={};
+function renderS4(){
+  var pool=$("#s4pool"),chef=$("#s4chef"),crew=$("#s4crew");
+  pool.innerHTML="";chef.innerHTML="";crew.innerHTML="";
+  JOBS.forEach(function(j,i){
+    var placed=s4state[i];
+    var d=document.createElement("div");d.className="jobcard";
+    if(placed){
+      var ok=(placed===j.a);
+      d.className+= ok?" ok":" no";
+      d.innerHTML='<span>'+j.t+(ok?'':' <span style="font-weight:600;font-size:13px">— actually the '+(j.a==="chef"?"chef":"crew")+'</span>')+'</span>';
+      (placed==="chef"?chef:crew).appendChild(d);
+    }else{
+      d.innerHTML='<span>'+j.t+'</span><span class="mini"></span>';
+      var mini=$(".mini",d);
+      ["chef","crew"].forEach(function(side){
+        var b=document.createElement("button");b.type="button";
+        b.textContent= side==="chef"?"👩‍🍳 AI":"⚙️ Code";
+        b.onclick=function(){s4state[i]=side;renderS4();};
+        mini.appendChild(b);
+      });
+      pool.appendChild(d);
+    }
+  });
+  if(Object.keys(s4state).length===JOBS.length){
+    var right=JOBS.filter(function(j,i){return s4state[i]===j.a}).length;
+    var detail=JOBS.map(function(j,i){
+      var ok=s4state[i]===j.a;
+      return '<div style="margin-top:7px;font-weight:600;font-size:14px">'+(ok?"✅":"❌")+" <b>"+j.t+"</b><br><span style=\"font-weight:500\">"+j.w+"</span></div>";
+    }).join("");
+    showResult($("#s4r"),right>=5,"<b>"+right+" out of 6.</b> The line to remember: the AI never touches the money, the database, or the send button. It writes a note saying what should happen. Your code reads the note and decides whether to act on it."+detail);
+    markDone("s4");
+  }else{
+    $("#s4r").className="result";
+  }
+}
+renderS4();
+
+/* ================= STATION 5 ================= */
+var LINES=[
+ {t:"Ask everyone in class what snack they want.",bad:false,w:"Fine. Gathering information hurts nobody."},
+ {t:"Count how many answers came back.",bad:false,w:"Fine. Counting is exactly the kind of boring job code should do."},
+ {t:"Pay for it with the teacher's card.",bad:true,w:"Nothing in this plan says how much it may spend, or whether it may spend at all. A robot with a card and no limit is how you order 300 pizzas."},
+ {t:"Order one snack per answer. Then run this step again, just to be safe.",bad:true,w:"\"Just to be safe\" is a copy-paste. Every single person gets two snacks and the bill doubles. The plan still runs perfectly, which is the scary part."},
+ {t:"If anything breaks, try again. Keep trying.",bad:true,w:"There it is. No counter, no limit, nobody to ask. This single line is the 3am phone call from Station 2."},
+ {t:"Write down in the notebook everything we did.",bad:false,w:"Fine, and genuinely good. If something goes wrong tomorrow, this is the only reason anyone can work out what happened."}
+];
+function renderS5(){
+  var box=$("#s5lines");box.innerHTML="";
+  LINES.forEach(function(l,i){
+    var b=document.createElement("button");b.type="button";b.className="codeline";
+    if(l.picked)b.className+= l.bad?" found":" safe";
+    b.innerHTML='<span class="ln">'+(i+1)+'.</span><span>'+l.t+(l.picked?'<span class="why">'+(l.bad?"⚠ ":"✓ ")+l.w+'</span>':'')+'</span>';
+    b.onclick=function(){ if(l.picked)return; l.picked=true; renderS5(); };
+    box.appendChild(b);
+  });
+  var found=LINES.filter(function(l){return l.picked&&l.bad}).length;
+  var wrong=LINES.filter(function(l){return l.picked&&!l.bad}).length;
+  if(found===3){
+    showResult($("#s5r"),wrong<=1,"<b>All three found"+(wrong?", after "+wrong+" false alarm"+(wrong>1?"s":""):" with no false alarms")+".</b> Now the uncomfortable part. That plan was six lines long and it took you real attention. A robot can write six hundred lines in the time it took you to read six. The making sped up. The checking did not. That gap is where the mess lives, and it is why being a good checker is about to be worth more than being a fast maker.");
+    markDone("s5");
+  }else if(LINES.every(function(l){return l.picked})){
+    showResult($("#s5r"),false,"You tapped everything, which does find all three, but it is not checking. Press start over and read each line asking one question: what is the worst thing that happens if this runs exactly as written?");
+    markDone("s5");
+  }else{$("#s5r").className="result";}
+}
+$("#s5reset").onclick=function(){LINES.forEach(function(l){l.picked=false});renderS5();};
+renderS5();
+
+/* ================= STATION 6 ================= */
+var LAYERS=[
+ {t:"🤖 The helper robot itself",order:5,w:"The exciting bit. Also the last bit. It is useless without all four things under it."},
+ {t:"🛣️ Good, tidy information it can trust",order:1,w:"The roads. If the facts going in are old, wrong, or scattered, the robot repeats that perfectly and confidently."},
+ {t:"🚦 Rules about who may do what",order:2,w:"The traffic laws. Who is allowed to see which data, who may spend, what is off limits. Built early or not at all."},
+ {t:"📹 A way to see what is happening",order:3,w:"The cameras and the GPS. If you cannot watch it, you cannot tell whether the rules are being followed, so the rules are just decoration."},
+ {t:"🔧 The tools the robot is allowed to pick up",order:4,w:"The garages and petrol stations. Now, and only now, does giving it abilities make sense."}
+];
+var s6placed=[];
+function renderS6(){
+  var box=$("#s6stack");box.innerHTML="";box.style.flexDirection="column";
+  LAYERS.forEach(function(L,i){
+    var pos=s6placed.indexOf(i);
+    var b=document.createElement("button");b.type="button";b.className="layer";
+    var done=s6placed.length===LAYERS.length;
+    if(done)b.className+= (pos+1===L.order)?" placed":" misplaced";
+    b.innerHTML='<span>'+L.t+(done?'<span style="display:block;font-weight:500;font-size:13.5px;margin-top:4px">'+L.w+'</span>':'')+'</span>'+
+      '<span class="badge">'+(pos>=0?("#"+(pos+1)):"tap")+'</span>';
+    b.onclick=function(){ if(pos>=0||s6placed.length===LAYERS.length)return; s6placed.push(i); renderS6(); };
+    box.appendChild(b);
+  });
+  if(s6placed.length===LAYERS.length){
+    var right=s6placed.filter(function(idx,p){return LAYERS[idx].order===p+1}).length;
+    showResult($("#s6r"),right===5,
+      right===5
+        ? "<b>Perfect order.</b> Information, then rules, then the ability to watch, then tools, then the robot. Most grown-up teams build that list upside down, because the robot is the only part anyone is excited to pay for. Then they are shocked when it drives into a lake at 2am."
+        : "<b>"+right+" of 5 in the right place.</b> The correct order is: information → rules → a way to watch → tools → robot. Read the notes on each one above. The rule underneath all of it: every layer you skip comes back, usually in production, usually at 2am.");
+    markDone("s6");
+  }else{$("#s6r").className="result";}
+}
+$("#s6reset").onclick=function(){s6placed=[];renderS6();};
+renderS6();
+
+paintProgress();
+
+/* ================= LAUNCH PAD ================= */
+var PHASES=[
+ {id:"p1",n:"1. Discovery"},
+ {id:"p2",n:"2. Planning"},
+ {id:"p3",n:"3. Prompt architecture"},
+ {id:"p4",n:"4. Polish criteria"},
+ {id:"p5",n:"5. Handoff plan"}
+];
+var curPhase="p1";
+function phaseComplete(id){
+  var b=S.build;
+  if(id==="p1")return !!(b.problem&&b.who&&b.metric&&b.whyai);
+  if(id==="p2")return !!(b.appname&&b.pitch&&core().length>=1&&b.entities&&b.roles);
+  if(id==="p3")return !!b.generated3;
+  if(id==="p4")return Object.keys(S.polish).filter(function(k){return S.polish[k]}).length>=8;
+  if(id==="p5")return !!b.generated5;
+  return false;
+}
+function renderPhaseNav(){
+  var n=$("#phasenav");n.innerHTML="";
+  PHASES.forEach(function(p){
+    var b=document.createElement("button");b.type="button";
+    b.innerHTML=(phaseComplete(p.id)?'<span class="tick">✓</span> ':'')+p.n;
+    b.setAttribute("aria-current",curPhase===p.id);
+    b.onclick=function(){curPhase=p.id;renderPhaseNav();
+      PHASES.forEach(function(q){$("#"+q.id).style.display = q.id===p.id?"block":"none"});
+      window.scrollTo({top:120,behavior:"smooth"});};
+    n.appendChild(b);
+  });
+}
+
+/* field binding */
+$$("[data-k]").forEach(function(el){
+  var k=el.dataset.k;
+  if(S.build[k]!==undefined)el.value=S.build[k];
+  el.addEventListener("input",function(){
+    S.build[k]=el.value;save();renderPhaseNav();validate1();validate2();
+  });
+});
+
+function validate1(){
+  var w=$("#p1warn");if(!w)return;
+  var m=(S.build.metric||"");
+  var msgs=[];
+  if(m && !/\d|percent|%|minute|hour|count|number|rate|per /i.test(m))
+    msgs.push("Your success number does not look countable yet. \"Faculty are happier\" cannot be graded. \"Percentage of requests resolved without staff reply\" can.");
+  if((S.build.problem||"").length>4 && /chatbot|app that|a tool that|platform/i.test(S.build.problem||""))
+    msgs.push("That reads like a description of the solution rather than the problem. Try writing the sentence that would be true even if your app never existed.");
+  if(!msgs.length){w.innerHTML = phaseComplete("p1")?'<div class="warnbox good">Discovery is solid. The Master Prompt in phase 3 will be built from these exact words, so if anything here is vague, fix it now rather than later.</div>':"";return;}
+  w.innerHTML=msgs.map(function(m){return '<div class="warnbox">⚠ '+m+'</div>'}).join("");
+}
+function core(){return S.feats.filter(function(f,i){return i<4})}
+
+function renderFeats(){
+  var box=$("#featlist");box.innerHTML="";
+  if(!S.feats.length){S.feats=[{name:"",done:""}];}
+  S.feats.forEach(function(f,i){
+    var parked=i>=4;
+    var d=document.createElement("div");d.className="feat"+(parked?" parked":"");
+    d.innerHTML='<div class="fhead"><span class="fnum">'+(parked?"Parking lot":"Core feature "+(i+1))+'</span>'+
+      '<button class="btn ghost small" type="button">Remove</button></div>'+
+      '<label class="fld"><span class="lab">What it does</span><input type="text" class="fn"></label>'+
+      '<label class="fld" style="margin-bottom:0"><span class="lab">Done when</span>'+
+      '<span class="hint">A sentence you could test. "A student submits a request and sees it appear in their own list within 2 seconds."</span>'+
+      '<input type="text" class="fd"></label>';
+    $(".fn",d).value=f.name||"";
+    $(".fd",d).value=f.done||"";
+    $(".fn",d).addEventListener("input",function(){f.name=this.value;save();renderPhaseNav();});
+    $(".fd",d).addEventListener("input",function(){f.done=this.value;save();renderPhaseNav();});
+    $("button",d).onclick=function(){S.feats.splice(i,1);save();renderFeats();validate2();renderPhaseNav();};
+    box.appendChild(d);
+  });
+}
+$("#addfeat").onclick=function(){S.feats.push({name:"",done:""});save();renderFeats();validate2();};
+function validate2(){
+  var w=$("#p2warn");if(!w)return;
+  var n=S.feats.filter(function(f){return (f.name||"").trim()}).length;
+  if(n>4){
+    w.innerHTML='<div class="warnbox bad">⚠ You have '+n+' features. Anything past the fourth is now in the parking lot and will be written into your prompts as explicitly out of scope. This is not me being difficult: a flawless three-feature app scores higher than a six-feature app that crashes once on stage, and six features in the time you have will crash.</div>';
+  }else if(n===4){
+    w.innerHTML='<div class="warnbox">You are at the ceiling. Before you add a fifth, ask which of these four you would drop for it.</div>';
+  }else if(n>=1){
+    w.innerHTML='<div class="warnbox good">'+n+' feature'+(n>1?"s":"")+'. Good. Fewer features done perfectly is the whole strategy.</div>';
+  }else w.innerHTML="";
+}
+
+/* ---------- generators ---------- */
+function b(k,fb){return (S.build[k]||"").trim()||fb||"[not filled in yet]"}
+function stackPhrase(full){
+  var s=(S.build.stack||"").trim();
+  if(!s||/^whatever/i.test(s))
+    return full?"Use whatever stack you would recommend for this, and tell me why before you start":"web";
+  return s;
+}
+function featLines(){
+  var c=S.feats.filter(function(f){return (f.name||"").trim()}).slice(0,4);
+  if(!c.length)return ["[no features defined yet]"];
+  return c.map(function(f,i){return (i+1)+". "+f.name+(f.done?"\n   Done when: "+f.done:"")});
+}
+function parked(){
+  return S.feats.filter(function(f){return (f.name||"").trim()}).slice(4).map(function(f){return "- "+f.name});
+}
+function masterPrompt(){
+  var p=parked();
+  var L=[];
+  L.push("# MASTER PROMPT — "+b("appname","[app name]"));
+  L.push("");
+  L.push("## Role");
+  L.push("You are building a small, production-quality web app with me. Build only what I specify below.");
+  L.push("Do not add features I have not listed. If you believe something is missing, list it at the end of your");
+  L.push("response as a suggestion and wait for me to approve it. Do not build it.");
+  L.push("");
+  L.push("## The problem");
+  L.push(b("problem"));
+  L.push("");
+  L.push("## Who it is for");
+  L.push(b("who"));
+  L.push("Today they handle this by: "+b("today"));
+  L.push("");
+  L.push("## How we will know it worked");
+  L.push("Measure: "+b("metric"));
+  L.push("Today: "+b("baseline","[baseline]")+"  →  Target: "+b("target","[target]"));
+  L.push("Why AI is the right tool here: "+b("whyai"));
+  L.push("");
+  L.push("## Scope — build exactly these and nothing else");
+  featLines().forEach(function(l){L.push(l)});
+  L.push("");
+  L.push("## Explicitly OUT of scope");
+  if(p.length){p.forEach(function(l){L.push(l)});}
+  else L.push("- Anything not in the list above.");
+  L.push("- Any feature you think of while building. Suggest it, do not build it.");
+  L.push("");
+  L.push("## Data");
+  L.push("The app stores:");
+  (b("entities","[entities]")).split("\n").forEach(function(e){if(e.trim())L.push("- "+e.trim())});
+  L.push("");
+  L.push("## Accounts and access");
+  (b("roles","[roles]")).split("\n").forEach(function(r){if(r.trim())L.push("- "+r.trim())});
+  L.push("Hard requirement: a signed-in user must never be able to read or write another user's rows.");
+  L.push("Enforce this at the database level, not only in the interface.");
+  L.push("");
+  L.push("## Non-negotiables");
+  L.push("- Every action that can fail shows a clear, human message when it fails. No silent failures.");
+  L.push("- Every list has an empty state that tells the person what to do next.");
+  L.push("- Every slow action shows that something is happening.");
+  L.push("- Works on a phone screen as well as a laptop.");
+  L.push("- Seed the database with realistic sample data, not placeholder text.");
+  L.push("");
+  L.push("## Where the AI sits in the app");
+  L.push("Any AI call returns structured, validated output that the application code reads.");
+  L.push("The model never writes directly to the database, never sends anything, and never spends anything.");
+  L.push("The application validates the output first and decides whether to act on it.");
+  L.push("If a call fails, catch it, count the attempt, and after three attempts stop and tell the person.");
+  if(S.build.airules&&S.build.airules.trim()){
+    L.push("");
+    L.push("These rules are not negotiable. Follow them exactly:");
+    S.build.airules.trim().split("\n").forEach(function(r){L.push(r)});
+  }
+  L.push("");
+  L.push("## Stack");
+  L.push(stackPhrase(true)+", built with "+b("tool","Claude")+".");
+  L.push("");
+  L.push("## How to work with me");
+  L.push("Build in the stages I give you next. After each stage, stop and tell me exactly what to click to verify it.");
+  L.push("Do not start the next stage until I say the current one passes.");
+  return L.join("\n");
+}
+function stagedPrompts(){
+  var c=S.feats.filter(function(f){return (f.name||"").trim()}).slice(0,4);
+  var L=[];
+  L.push("# STAGED BUILD PROMPTS — "+b("appname","[app name]"));
+  L.push("Run these in order. Verify each one before moving on. Do not paste them all at once.");
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("## STAGE 0 — Scaffold (no features yet)");
+  L.push("────────────────────────────────────────");
+  L.push("Create a new "+stackPhrase(false)+" app called \""+b("appname","[app name]")+"\".");
+  L.push("For now, build only: a landing page, a shared layout, navigation, and one empty page per");
+  L.push("area of the app. No authentication yet. No data yet. No features yet.");
+  L.push("Use a clean, consistent visual style and make it responsive from the start.");
+  L.push("");
+  L.push("VERIFY BEFORE STAGE 1:");
+  L.push("[ ] The app runs with no console errors.");
+  L.push("[ ] Every nav link goes somewhere and nothing 404s.");
+  L.push("[ ] It looks right at phone width.");
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("## STAGE 1 — Authentication and data isolation");
+  L.push("────────────────────────────────────────");
+  L.push("Add sign up, sign in, sign out, and a session that survives a page refresh.");
+  L.push("Create the database tables for:");
+  (b("entities","[entities]")).split("\n").forEach(function(e){if(e.trim())L.push("  - "+e.trim())});
+  L.push("Roles and visibility:");
+  (b("roles","[roles]")).split("\n").forEach(function(r){if(r.trim())L.push("  - "+r.trim())});
+  L.push("Enforce row-level isolation in the database itself so a user cannot read another user's rows");
+  L.push("even if they manipulate the request directly. Show me the policy you wrote.");
+  L.push("Handle these cases explicitly: wrong password, email already in use, signed-out user");
+  L.push("visiting a private page.");
+  L.push("");
+  L.push("VERIFY BEFORE STAGE 2:");
+  L.push("[ ] I created two accounts and confirmed account A cannot see account B's data.");
+  L.push("[ ] A wrong password shows a useful message, not a crash or a blank screen.");
+  L.push("[ ] Refreshing the page keeps me signed in.");
+  L.push("[ ] Signing out actually locks me out of the private pages.");
+  L.push("");
+  c.forEach(function(f,i){
+    L.push("────────────────────────────────────────");
+    L.push("## STAGE "+(i+2)+" — Feature "+(i+1)+": "+f.name);
+    L.push("────────────────────────────────────────");
+    L.push("Build only this feature. Do not touch the others.");
+    L.push("What it does: "+f.name);
+    L.push("It is done when: "+(f.done||"[write your done-when test]"));
+    L.push("Include: the happy path, the empty state, the loading state, and the error state.");
+    L.push("If this feature uses an AI call, the model must return structured output that your code");
+    L.push("validates before anything is saved or sent. Show me the validation.");
+    if(S.build.airules&&S.build.airules.trim()){
+      L.push("The AI rules for this app, which apply here in full:");
+      S.build.airules.trim().split("\n").forEach(function(r){L.push("  "+r)});
+    }
+    L.push("");
+    L.push("VERIFY BEFORE THE NEXT STAGE:");
+    L.push("[ ] "+(f.done||"[your done-when test]"));
+    L.push("[ ] I tried to break it with empty input and silly input, and it held.");
+    L.push("[ ] It still works on a phone.");
+    L.push("[ ] Nothing I built earlier stopped working.");
+    L.push("");
+  });
+  var n=c.length+2;
+  L.push("────────────────────────────────────────");
+  L.push("## STAGE "+n+" — Polish pass");
+  L.push("────────────────────────────────────────");
+  L.push("Do not add features. Go through the whole app and fix only these:");
+  L.push("1. Every error path shows a human-readable message.");
+  L.push("2. Every empty list explains what to do next.");
+  L.push("3. Every slow action shows progress.");
+  L.push("4. Consistent spacing, type, and colour throughout.");
+  L.push("5. Full keyboard and screen reader pass on the main flow: labels, focus order, contrast.");
+  L.push("6. Phone layout works everywhere, not just on the home page.");
+  L.push("Then list anything you noticed but did not change, and let me decide.");
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("## STAGE "+(n+1)+" — Realistic demo data");
+  L.push("────────────────────────────────────────");
+  L.push("Seed the database with believable data for a demo in front of an audience:");
+  L.push("- At least two accounts so I can show that data isolation works.");
+  L.push("- Enough records that lists look real, with natural variety, not \"test test test\".");
+  L.push("- One record that deliberately exercises an edge case so I can show error handling live.");
+  L.push("Give me the login details for each seeded account.");
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("## STAGE "+(n+2)+" — Deploy");
+  L.push("────────────────────────────────────────");
+  L.push("Deploy to a public URL. Confirm sign up, sign in, and each feature work on the deployed");
+  L.push("version, not just locally. Tell me anything that behaves differently in production.");
+  return L.join("\n");
+}
+function userGuide(){
+  var c=S.feats.filter(function(f){return (f.name||"").trim()}).slice(0,4);
+  var L=[];
+  L.push("# "+b("appname","[app name]")+" — User guide");
+  L.push("_One page. Assumes you have never seen this before._");
+  L.push("");
+  L.push("## What this is");
+  L.push(b("pitch", b("appname","This app")+" helps "+b("who","people")+"."));
+  L.push("");
+  L.push("## Who it is for");
+  L.push(b("who"));
+  L.push("");
+  L.push("## The problem it solves");
+  L.push(b("problem"));
+  L.push("Before this existed, the way to do it was: "+b("today")+".");
+  L.push("");
+  L.push("## Getting in");
+  L.push("1. Go to "+b("url","[your live URL]")+" .");
+  L.push("2. Choose Sign up if this is your first visit, or Sign in if you already have an account.");
+  L.push("3. You will land on your own view. You only ever see your own information.");
+  L.push("");
+  L.push("## What you can do");
+  c.forEach(function(f,i){
+    L.push("### "+(i+1)+". "+f.name);
+    L.push("- Where: [name the page or button]");
+    L.push("- What happens: "+(f.done||"[describe what the person sees when it works]"));
+  });
+  if(!c.length)L.push("[add your features in phase 2 and regenerate]");
+  L.push("");
+  L.push("## Try it with this");
+  L.push("Type this in: "+b("sample","[sample input]"));
+  L.push("You should get back: "+b("expected","[expected output]"));
+  L.push("");
+  L.push("## If something looks wrong");
+  L.push("- A blank list usually means nothing has been added yet, not that something broke.");
+  L.push("- If an action fails, the app tells you why on screen. Read that message before retrying.");
+  L.push("- Still stuck: refresh once, then contact [your name and contact].");
+  L.push("");
+  L.push("## How we know it is working");
+  L.push("We are measuring: "+b("metric"));
+  L.push("Starting point: "+b("baseline","[baseline]")+". Goal: "+b("target","[target]")+".");
+  return L.join("\n");
+}
+function demoScript(){
+  var c=S.feats.filter(function(f){return (f.name||"").trim()}).slice(0,4);
+  var per=c.length?Math.floor(240/c.length):240;
+  function mmss(s){var m=Math.floor(s/60);var r=s%60;return m+":"+(r<10?"0":"")+r}
+  var L=[];
+  L.push("# Demo script — "+b("appname","[app name]"));
+  L.push("8 minutes presenting, 4 minutes Q&A. Every block below maps to a rubric line.");
+  L.push("");
+  L.push("## SLIDE 1 (on screen before you speak)");
+  L.push("Your one-page user guide, plus the sample input and the expected output.");
+  L.push("Sample in: "+b("sample","[sample input]"));
+  L.push("Expected out: "+b("expected","[expected output]"));
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("0:00 – 0:45   THE PROBLEM            [rubric: clear business solution]");
+  L.push("────────────────────────────────────────");
+  L.push("Say: \""+b("who")+" currently "+b("today")+".\"");
+  L.push("Say: \"That costs "+b("baseline","[baseline]")+".\"");
+  L.push("Say: \"We are trying to get it to "+b("target","[target]")+", measured as "+b("metric")+".\"");
+  L.push("Do not open the app yet. Make them feel the problem first.");
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("0:45 – 1:15   WHY AI, SPECIFICALLY   [rubric: clear business solution]");
+  L.push("────────────────────────────────────────");
+  L.push("Say: \""+b("whyai")+"\"");
+  L.push("Pre-empt the obvious question: say out loud why a spreadsheet or a plain form would not do this.");
+  L.push("");
+  L.push("────────────────────────────────────────");
+  L.push("1:15 – 2:00   SIGN IN AND ISOLATION  [rubric: real auth and data]");
+  L.push("────────────────────────────────────────");
+  L.push("Sign in live as "+b("demoacct","[your seeded demo account]")+".");
+  L.push("Then show the second account, or an admin view, and say the sentence out loud:");
+  L.push("\"This user cannot see that user's data, and that is enforced in the database, not just hidden in the interface.\"");
+  L.push("This is 45 seconds that most teams skip and most graders are specifically looking for.");
+  L.push("");
+  var t=120;
+  c.forEach(function(f,i){
+    L.push("────────────────────────────────────────");
+    L.push(mmss(t)+" – "+mmss(t+per)+"   FEATURE "+(i+1)+": "+f.name.toUpperCase()+"   [rubric: flawless MVP]");
+    L.push("────────────────────────────────────────");
+    L.push("Do: "+f.name);
+    L.push("Say what success looks like before you click, then let them watch it happen:");
+    L.push("  \""+(f.done||"[your done-when sentence]")+"\"");
+    L.push("Use the seeded data. Do not create a brand new empty record on stage.");
+    L.push("");
+    t+=per;
+  });
+  L.push("────────────────────────────────────────");
+  L.push(mmss(t)+" – "+mmss(t+45)+"   BREAK IT ON PURPOSE   [rubric: polished UX, error handling]");
+  L.push("────────────────────────────────────────");
+  L.push("Deliberately trigger an error you have rehearsed. Submit something empty or invalid.");
+  L.push("Say: \"This is what happens when it goes wrong, and this is the message the person gets.\"");
+  L.push("Showing you planned for failure reads as competence. Being surprised by failure does not.");
+  L.push("");
+  t+=45;
+  L.push("────────────────────────────────────────");
+  L.push(mmss(t)+" – "+mmss(480)+"   THE NUMBER AND WHAT IS NEXT");
+  L.push("────────────────────────────────────────");
+  L.push("Close on the metric: \""+b("metric")+", from "+b("baseline","[baseline]")+" to "+b("target","[target]")+".\"");
+  L.push("Then name your parking lot out loud:");
+  (parked().length?parked():["- [nothing parked yet]"]).forEach(function(p){L.push("  "+p)});
+  L.push("Say: \"We deliberately did not build these yet. Four things working beats eight things half working.\"");
+  L.push("That sentence turns your biggest constraint into a design decision.");
+  L.push("");
+  L.push("════════════════════════════════════════");
+  L.push("## Q&A PREP (4 minutes)");
+  L.push("════════════════════════════════════════");
+  L.push("Likely questions, in the order they usually come:");
+  L.push("");
+  L.push("Q: \"How do you know the AI is right?\"");
+  L.push("A: Describe your validation. The model returns structured output, your code checks it before");
+  L.push("   anything is saved, and here is what happens when the check fails.");
+  L.push("");
+  L.push("Q: \"What happens if the AI service is down or slow?\"");
+  L.push("A: Describe your retry limit and your fallback. Say the number: after three attempts it stops");
+  L.push("   and tells the person rather than looping.");
+  L.push("");
+  L.push("Q: \"Is the data secure?\"");
+  L.push("A: Row-level isolation at the database, enforced server side. Say which accounts you tested with.");
+  L.push("");
+  L.push("Q: \"Why didn't you build [parked feature]?\"");
+  L.push("A: It is on the list and here is where it sits. Scope was a choice, not an accident.");
+  L.push("");
+  L.push("Q: \"Could this actually be used?\"");
+  L.push("A: Name the real person or team, the one thing that would need to be true first, and how long that takes.");
+  L.push("");
+  L.push("Q: \"How much of this did AI write?\"");
+  L.push("A: Answer honestly and specifically. Say what you prompted, what you rejected, and what you fixed by hand.");
+  L.push("   The staged prompt approach is itself a defensible answer: you can show the prompts in order.");
+  return L.join("\n");
+}
+
+/* output helpers */
+function putOut(which,text,note){
+  var el=$("#out"+which),bar=$("#p"+which+"bar");
+  el.style.display="block";bar.style.display="flex";
+  el.textContent=text;
+  $("#p"+which+"note").textContent=note||"";
+  el.scrollTop=0;
+}
+$$("[data-copy]").forEach(function(btn){
+  btn.onclick=function(){
+    var t=$("#"+btn.dataset.copy).textContent;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){btn.textContent="✓ Copied";setTimeout(function(){btn.textContent="📋 Copy"},1600)},fallback);
+    }else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+      try{document.execCommand("copy");btn.textContent="✓ Copied";setTimeout(function(){btn.textContent="📋 Copy"},1600);}catch(e){}
+      document.body.removeChild(ta);
+    }
+  };
+});
+var DL=null;
+if(window.claude&&window.claude.use){
+  try{ Promise.resolve(window.claude.use("downloads")).then(function(d){DL=d;},function(){}); }catch(e){}
+}
+$$("[data-dl]").forEach(function(btn){
+  btn.onclick=function(){
+    var t=$("#"+btn.dataset.dl).textContent;
+    var name=(S.build.appname||"vibe-project").replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".md";
+    var label=btn.textContent;
+    function done(ok){btn.textContent=ok?"✓ Saved":"⬇ Download .md";if(ok)setTimeout(function(){btn.textContent=label},1800);}
+    if(DL&&DL.save){
+      DL.save({filename:name,data:t}).then(function(){done(true)},function(){done(false);plain();});
+      return;
+    }
+    plain();
+    function plain(){
+      try{
+        var blob=new Blob([t],{type:"text/markdown"});
+        var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+        document.body.appendChild(a);a.click();document.body.removeChild(a);
+        setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+      }catch(e){}
+    }
+  };
+});
+
+$("#genMaster").onclick=function(){S.build.generated3=true;save();renderPhaseNav();
+  putOut(3,masterPrompt(),"Master Prompt. Paste this first, before any build prompt.")};
+$("#genStaged").onclick=function(){S.build.generated3=true;save();renderPhaseNav();
+  putOut(3,stagedPrompts(),"Staged prompts. Run one stage at a time and verify before continuing.")};
+$("#genGuide").onclick=function(){S.build.generated5=true;save();renderPhaseNav();
+  putOut(5,userGuide(),"User guide. This is slide one of your presentation.")};
+$("#genDemo").onclick=function(){S.build.generated5=true;save();renderPhaseNav();
+  putOut(5,demoScript(),"Demo script, timed to 8 minutes with Q&A prep.")};
+$("#genAll").onclick=function(){S.build.generated5=true;save();renderPhaseNav();
+  putOut(5,[masterPrompt(),stagedPrompts(),userGuide(),demoScript()].join("\n\n\n"+Array(41).join("=")+"\n\n\n"),"Everything in one file.")};
+
+/* ---------- polish checklist ---------- */
+var POLISH=[
+ ["crash","Every core feature runs end to end without crashing","You have clicked through each one yourself, today, on the deployed version."],
+ ["auth","Sign up, sign in, and sign out all work, including the wrong-password case",""],
+ ["iso","You logged in as two different people and confirmed one cannot see the other's data","This is the line graders check hardest."],
+ ["err","Every action that can fail shows a clear message when it fails","Not a blank screen, not a console error."],
+ ["empty","Every empty list tells the person what to do next",""],
+ ["load","Nothing ever looks frozen while it is thinking",""],
+ ["mobile","You opened it on an actual phone and the whole flow works",""],
+ ["seed","The database has realistic data, not placeholder text","\"Test test test\" on a projector undoes the rest of the work."],
+ ["guide","The one-page user guide exists and someone followed it without your help",""],
+ ["rehearse","You have run the full demo path start to finish, twice, on the deployed URL","Once is luck. Twice is a rehearsal."]
+];
+function renderPolish(){
+  var box=$("#polishlist");box.innerHTML="";
+  POLISH.forEach(function(p){
+    var b2=document.createElement("button");b2.type="button";b2.className="check";
+    b2.setAttribute("aria-pressed",!!S.polish[p[0]]);
+    b2.innerHTML='<span class="box">✓</span><span class="ctext">'+p[1]+(p[2]?'<span class="cwhy">'+p[2]+'</span>':'')+'</span>';
+    b2.onclick=function(){S.polish[p[0]]=!S.polish[p[0]];save();renderPolish();renderPhaseNav();};
+    box.appendChild(b2);
+  });
+  var n=POLISH.filter(function(p){return S.polish[p[0]]}).length;
+  $("#polishscore").textContent=n+" of "+POLISH.length;
+  $("#polishbar").style.width=(n/POLISH.length*100)+"%";
+  var w=$("#p4warn");
+  if(n===POLISH.length)w.innerHTML='<div class="warnbox good">All ten. This is what "flawless MVP" and "polished UX" look like on a rubric. Go rehearse once more anyway.</div>';
+  else if(!S.polish.iso||!S.polish.rehearse)w.innerHTML='<div class="warnbox">The two that cost the most marks when skipped: testing data isolation with two real accounts, and rehearsing the full demo on the deployed URL. Do those before the cosmetic ones.</div>';
+  else w.innerHTML="";
+}
+
+/* ---------- reliability ---------- */
+var REL=[
+ [1,true,"The AI returns structured output that your code reads. It never writes to the database, sends anything, or spends anything directly."],
+ [2,false,"Your prompts live somewhere you can see, edit, and version. They are not buried inside a framework's config object."],
+ [3,false,"You control what goes into the prompt each time and you leave out what is not needed."],
+ [4,false,"Tool calls are just data your app validates. Malformed output gets caught, it does not crash a page."],
+ [5,true,"There is one record of what happened, and the current state can be rebuilt from it."],
+ [6,false,"A long job can pause and resume. Closing the tab does not lose the work."],
+ [7,true,"When the AI is unsure, there is a built-in way for it to ask a human instead of guessing."],
+ [8,true,"The loop is code you wrote. Risky actions stop and wait for confirmation."],
+ [9,true,"Failures are caught and counted. After three attempts it stops and escalates instead of looping."],
+ [10,true,"Each AI step does one small job. Nothing is asked to do fifty things in one call."],
+ [11,false,"It could be triggered from more than one place: a form, an email, a schedule."],
+ [12,false,"Nothing important lives only in memory on one machine. Restart it and it still works."]
+];
+function renderRel(){
+  var box=$("#rellist");box.innerHTML="";
+  REL.forEach(function(r){
+    var b2=document.createElement("button");b2.type="button";b2.className="check";
+    b2.setAttribute("aria-pressed",!!S.rel[r[0]]);
+    b2.innerHTML='<span class="box">✓</span><span class="ctext">'+(r[1]?"⭐ ":"")+'<span style="color:#7250e6">Factor '+r[0]+'.</span> '+r[2]+'</span>';
+    b2.onclick=function(){S.rel[r[0]]=!S.rel[r[0]];save();renderRel();};
+    box.appendChild(b2);
+  });
+  var n=REL.filter(function(r){return S.rel[r[0]]}).length;
+  var stars=REL.filter(function(r){return r[1]&&S.rel[r[0]]}).length;
+  var totalStars=REL.filter(function(r){return r[1]}).length;
+  $("#relscore").textContent=n+" of 12";
+  $("#relbar").style.width=(n/12*100)+"%";
+  var v=$("#relverdict");
+  if(stars===totalStars)v.innerHTML='<div class="warnbox good"><b>All six starred factors covered.</b> This is the set that breaks live. You are in good shape for a demo, and more importantly you can answer the Q&A question about reliability with specifics instead of hope.</div>';
+  else{
+    var missing=REL.filter(function(r){return r[1]&&!S.rel[r[0]]}).map(function(r){return "Factor "+r[0]});
+    v.innerHTML='<div class="warnbox bad"><b>Still open: '+missing.join(", ")+'.</b> If you only have time for three, the source recommends this order: factor 1 first (structured output, no side effects), then factor 8 (own your control flow), then factor 5 (one unified record of state). Everything else layers on top of those.</div>';
+  }
+}
+
+$("#wipe").onclick=function(){
+  if(!confirm("Clear every answer and every field, including your academy progress?"))return;
+  S={done:{},build:{},feats:[],polish:{},rel:{}};
+  try{localStorage.removeItem(KEY);}catch(e){}
+  location.reload();
+};
+
+renderFeats();validate1();validate2();renderPolish();renderRel();renderPhaseNav();
+PHASES.forEach(function(q){$("#"+q.id).style.display = q.id===curPhase?"block":"none"});
+$("#savenote").textContent="Saved automatically in this browser. Use the download buttons to keep a copy.";
+})();
+</script>
+</body>
+</html>
