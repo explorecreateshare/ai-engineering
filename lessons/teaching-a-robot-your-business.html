@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a Robot Your Business</title>
+<style>
+  :root{
+    --ink:#121530;
+    --ink-2:#2a2f5c;
+    --paper:#fbf7f0;
+    --card:#ffffff;
+    --line:#e3dcd0;
+    --amber:#f5a623;
+    --amber-deep:#d4860b;
+    --teal:#19a39b;
+    --teal-deep:#0d7a74;
+    --coral:#f0603c;
+    --violet:#7a5af5;
+    --violet-soft:#efe9ff;
+    --green:#2fa84f;
+    --shadow:0 2px 0 rgba(18,21,48,.12), 0 10px 24px -14px rgba(18,21,48,.5);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- dual mode ---------- */
+  .pro-only{display:none}
+  body.pro .kid-only{display:none}
+  body.pro .pro-only{display:block}
+  body.pro span.pro-only,body.pro em.pro-only,body.pro strong.pro-only{display:inline}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:900px;margin:0 auto;padding:0 20px}
+  section{padding:56px 0;border-top:2px dashed var(--line)}
+  section:first-of-type{border-top:none}
+  h1,h2,h3{line-height:1.2;margin:0 0 .4em}
+  h1{font-size:clamp(2rem,5.5vw,3.3rem);letter-spacing:-.02em}
+  h2{font-size:clamp(1.5rem,3.6vw,2.1rem);letter-spacing:-.01em}
+  h3{font-size:1.15rem}
+  p{margin:0 0 1em}
+
+  .eyebrow{
+    display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--teal-deep);background:#dff2f0;
+    padding:5px 12px;border-radius:999px;margin-bottom:14px;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    background:linear-gradient(160deg,#171a3d 0%,#2a2060 55%,#43246b 100%);
+    color:#fff;padding:52px 0 44px;position:relative;overflow:hidden;
+  }
+  header:after{
+    content:"";position:absolute;inset:auto -60px -120px -60px;height:220px;
+    background:radial-gradient(ellipse at center,rgba(245,166,35,.22),transparent 65%);
+  }
+  header .wrap{position:relative;z-index:2}
+  header h1{color:#fff}
+  header p.lede{font-size:1.1rem;color:#d7d2f2;max-width:62ch}
+  .source-note{font-size:.82rem;color:#aba6cf;margin-top:18px}
+
+  /* ---------- mode switch ---------- */
+  .switch-bar{
+    position:sticky;top:0;z-index:50;background:rgba(251,247,240,.94);
+    backdrop-filter:blur(8px);border-bottom:2px solid var(--line);
+    padding:10px 0;
+  }
+  .switch-inner{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .switch{
+    display:inline-flex;background:#eee7db;border-radius:999px;padding:4px;gap:4px;
+    border:2px solid var(--line);
+  }
+  .switch button{
+    border:0;background:transparent;font:inherit;font-weight:700;font-size:.88rem;
+    padding:7px 16px;border-radius:999px;cursor:pointer;color:var(--ink-2);
+  }
+  .switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .switch-label{font-size:.82rem;color:var(--ink-2);font-weight:600}
+  .progress-pill{
+    margin-left:auto;font-size:.78rem;font-weight:700;color:var(--ink-2);
+    background:#fff;border:2px solid var(--line);border-radius:999px;padding:5px 12px;
+  }
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow);
+  }
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+
+  /* ---------- lever cards ---------- */
+  .lever{cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative;text-align:left;font:inherit;width:100%}
+  .lever:hover{transform:translateY(-3px)}
+  .lever .emoji{font-size:2.2rem;display:block;margin-bottom:6px}
+  .lever h3{margin-bottom:4px}
+  .lever .tag{font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .lever[data-k="rag"]{border-color:var(--teal)}
+  .lever[data-k="rag"] .tag{color:var(--teal-deep)}
+  .lever[data-k="ft"]{border-color:var(--violet)}
+  .lever[data-k="ft"] .tag{color:var(--violet)}
+  .lever[data-k="cost"]{border-color:var(--amber)}
+  .lever[data-k="cost"] .tag{color:var(--amber-deep)}
+  .lever-detail{
+    display:none;margin-top:14px;padding-top:14px;border-top:2px dashed var(--line);
+    font-size:.95rem;
+  }
+  .lever.open .lever-detail{display:block}
+  .lever .chev{position:absolute;top:20px;right:20px;font-size:1.1rem;color:var(--ink-2);opacity:.5}
+
+  /* ---------- memory map ---------- */
+  .mem{display:grid;gap:12px}
+  .mem-row{
+    background:#fff;border:2px solid var(--line);border-radius:14px;padding:16px 18px;
+    display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;
+    cursor:pointer;text-align:left;font:inherit;
+  }
+  .mem-row:hover{border-color:var(--ink-2)}
+  .mem-row .ico{font-size:1.6rem;text-align:center}
+  .mem-row .name{font-weight:800;font-size:1rem;margin-bottom:2px}
+  .mem-row .sub{font-size:.88rem;color:var(--ink-2)}
+  .badge{
+    font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .badge.vanish{background:#ffe8e2;color:#b83a1c}
+  .badge.sticks{background:#dff2e4;color:#1d7538}
+  .mem-more{display:none;grid-column:1/-1;padding-top:12px;margin-top:4px;border-top:2px dashed var(--line);font-size:.92rem}
+  .mem-row.open .mem-more{display:block}
+  .cost-chip{display:inline-block;font-size:.76rem;font-weight:700;background:var(--violet-soft);color:var(--violet);padding:3px 9px;border-radius:8px;margin-top:8px}
+
+  /* ---------- myths ---------- */
+  .myth{
+    background:#fff;border:2px solid var(--line);border-left:7px solid var(--coral);
+    border-radius:14px;padding:18px;cursor:pointer;text-align:left;font:inherit;width:100%;
+  }
+  .myth .claim{font-weight:800;font-size:1rem;margin-bottom:4px}
+  .myth .hint{font-size:.8rem;color:var(--ink-2);font-weight:600}
+  .myth-truth{display:none;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line);font-size:.93rem}
+  .myth.open{border-left-color:var(--green)}
+  .myth.open .myth-truth{display:block}
+  .myth.open .hint{display:none}
+  .verdict{font-weight:800;color:var(--green);display:block;margin-bottom:6px}
+
+  /* ---------- pipeline ---------- */
+  .pipe-track{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+  .pipe-dot{
+    flex:1;min-width:88px;border:2px solid var(--line);background:#fff;border-radius:12px;
+    padding:10px 8px;text-align:center;font-size:.76rem;font-weight:700;color:var(--ink-2);
+    cursor:pointer;font-family:inherit;transition:all .15s;
+  }
+  .pipe-dot .n{display:block;font-size:.68rem;opacity:.55}
+  .pipe-dot.active{background:var(--ink);color:#fff;border-color:var(--ink);transform:scale(1.04)}
+  .pipe-dot.done{background:#dff2f0;border-color:var(--teal)}
+  .pipe-dot.bonus{border-style:dashed}
+  .pipe-stage{background:#fff;border:2px solid var(--ink);border-radius:var(--radius);padding:24px;min-height:200px}
+  .pipe-stage h3{margin-bottom:2px}
+  .pipe-stage .stage-tag{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);margin-bottom:10px}
+  .pipe-viz{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.84rem;
+    background:#f4f1ea;border-radius:12px;padding:14px;margin:12px 0;white-space:pre-wrap;
+    border:1px solid var(--line);
+  }
+  .pipe-nav{display:flex;gap:10px;margin-top:16px;align-items:center}
+  .btn{
+    font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--ink);color:#fff;
+    padding:9px 18px;border-radius:999px;cursor:pointer;
+  }
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  /* ---------- retrieval lab ---------- */
+  .lab-toggles{display:grid;gap:10px;margin-bottom:18px}
+  .toggle{
+    display:flex;align-items:flex-start;gap:12px;background:#fff;border:2px solid var(--line);
+    border-radius:14px;padding:14px;cursor:pointer;
+  }
+  .toggle input{margin-top:5px;width:18px;height:18px;accent-color:var(--teal-deep);flex:none}
+  .toggle.on{border-color:var(--teal);background:#f3fbfa}
+  .toggle .t-name{font-weight:800}
+  .toggle .t-sub{font-size:.86rem;color:var(--ink-2)}
+  .meter-box{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:20px}
+  .meter-label{display:flex;justify-content:space-between;font-size:.82rem;font-weight:700;color:var(--ink-2);margin-bottom:8px}
+  .meter{height:30px;background:#f0ebe1;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .meter-fill{
+    height:100%;background:linear-gradient(90deg,var(--coral),var(--amber));
+    width:100%;transition:width .5s cubic-bezier(.3,1.2,.4,1);
+    display:flex;align-items:center;justify-content:flex-end;padding-right:10px;
+    color:#fff;font-weight:800;font-size:.82rem;
+  }
+  .meter-read{margin-top:12px;font-size:.92rem;font-weight:600}
+
+  /* ---------- lora ---------- */
+  .lora-math{
+    background:var(--ink);color:#fff;border-radius:var(--radius);padding:20px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92rem;
+    text-align:center;line-height:2;
+  }
+  .lora-math .frozen{background:#3b4080;padding:3px 9px;border-radius:7px}
+  .lora-math .train{background:var(--amber);color:var(--ink);padding:3px 9px;border-radius:7px;font-weight:700}
+  .slider-row{display:flex;align-items:center;gap:14px;margin:18px 0 8px;flex-wrap:wrap}
+  input[type=range]{flex:1;min-width:180px;accent-color:var(--violet)}
+  .bar-compare{display:grid;gap:10px;margin-top:10px}
+  .bar-line{display:grid;grid-template-columns:120px 1fr 92px;gap:10px;align-items:center;font-size:.85rem}
+  .bar-line .bname{font-weight:700}
+  .bar-outer{background:#f0ebe1;border-radius:8px;height:22px;overflow:hidden;border:1px solid var(--line)}
+  .bar-inner{height:100%;border-radius:8px;transition:width .4s}
+  .bar-inner.full{background:var(--coral)}
+  .bar-inner.lora{background:var(--teal)}
+  .bar-line .bval{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+
+  /* ---------- shrink ---------- */
+  .shrink-stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;text-align:center}
+  .blob{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:18px}
+  .blob .circle{
+    margin:0 auto 10px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#9a8cff,var(--violet));
+    transition:width .5s,height .5s;
+  }
+  .blob .bl-name{font-weight:800;font-size:.95rem}
+  .blob .bl-size{font-size:.82rem;color:var(--ink-2)}
+
+  /* ---------- wizard ---------- */
+  .wiz{background:#fff;border:2px solid var(--ink);border-radius:var(--radius);padding:24px}
+  .wiz-q{font-weight:800;font-size:1.1rem;margin-bottom:14px}
+  .wiz-opts{display:grid;gap:10px}
+  .wiz-opt{
+    font:inherit;text-align:left;background:#faf7f1;border:2px solid var(--line);
+    border-radius:12px;padding:13px 16px;cursor:pointer;font-weight:600;
+  }
+  .wiz-opt:hover{border-color:var(--violet);background:var(--violet-soft)}
+  .wiz-result{display:none}
+  .wiz-result.show{display:block}
+  .verdict-box{border-radius:var(--radius);padding:20px;margin-bottom:14px;border:2px solid}
+  .verdict-box h3{margin-bottom:6px}
+  .vb-rag{background:#f3fbfa;border-color:var(--teal)}
+  .vb-ft{background:var(--violet-soft);border-color:var(--violet)}
+  .vb-cost{background:#fff6e6;border-color:var(--amber)}
+  .vb-none{background:#f4f1ea;border-color:var(--line)}
+
+  /* ---------- checklist ---------- */
+  .check-item{
+    display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px solid var(--line);
+    border-radius:12px;padding:13px 15px;cursor:pointer;margin-bottom:9px;
+  }
+  .check-item input{margin-top:4px;width:17px;height:17px;accent-color:var(--green);flex:none}
+  .check-item.done{background:#f5faf6;border-color:var(--green)}
+  .check-item.done .q{text-decoration:line-through;opacity:.6}
+  .check-item .q{font-weight:700;font-size:.96rem}
+  .check-item .why{font-size:.85rem;color:var(--ink-2);margin-top:2px}
+
+  /* ---------- quiz ---------- */
+  .quiz-q{background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+  .quiz-q .qnum{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--violet);margin-bottom:6px}
+  .quiz-q .qtext{font-weight:700;margin-bottom:12px}
+  .quiz-opts{display:grid;gap:8px}
+  .quiz-opt{
+    font:inherit;text-align:left;background:#faf7f1;border:2px solid var(--line);
+    border-radius:10px;padding:11px 14px;cursor:pointer;
+  }
+  .quiz-opt:hover:not(:disabled){border-color:var(--ink-2)}
+  .quiz-opt.right{background:#dff2e4;border-color:var(--green);font-weight:700}
+  .quiz-opt.wrong{background:#ffe8e2;border-color:var(--coral)}
+  .quiz-opt:disabled{cursor:default}
+  .quiz-exp{display:none;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line);font-size:.91rem}
+  .quiz-exp.show{display:block}
+  .score-card{
+    background:var(--ink);color:#fff;border-radius:var(--radius);padding:24px;text-align:center;
+  }
+  .score-card .big{font-size:2.6rem;font-weight:800;display:block;line-height:1.1}
+
+  /* ---------- misc ---------- */
+  .callout{
+    background:#fff6e6;border:2px solid var(--amber);border-left:7px solid var(--amber);
+    border-radius:14px;padding:16px 18px;margin:18px 0;font-size:.94rem;
+  }
+  .callout strong{color:var(--amber-deep)}
+  .note{font-size:.84rem;color:var(--ink-2);font-style:italic}
+  table.tidy{width:100%;border-collapse:collapse;font-size:.9rem;background:#fff;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+  table.tidy th{background:var(--ink);color:#fff;text-align:left;padding:10px 12px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+  table.tidy td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+  footer{background:var(--ink);color:#c9c5e6;padding:40px 0;font-size:.88rem}
+  footer a{color:#fff}
+  .fail-card{background:#fff;border:2px solid var(--line);border-radius:14px;padding:16px;border-top:6px solid var(--coral)}
+  .fail-card h3{font-size:1rem;margin-bottom:4px}
+  .fail-card .fix{font-size:.87rem;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .fail-card .fix b{color:var(--teal-deep)}
+</style>
+</head>
+<body class="kid">
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow" style="background:rgba(255,255,255,.14);color:#ffd79a">Interactive module</div>
+    <h1>Teaching a Robot Your Business</h1>
+    <p class="lede">A model that has read the whole internet still knows nothing about your return policy, your inventory, or how you talk to customers. Here are the three levers that fix that, what each one actually changes, and what each one costs.</p>
+    <p class="source-note">Built from a live session on tuning models. Nine interactive stops, roughly 25 minutes. Switch between Explain It Simply and Pro Detail at any point.</p>
+  </div>
+</header>
+
+<div class="switch-bar">
+  <div class="wrap switch-inner">
+    <span class="switch-label">Reading level:</span>
+    <div class="switch" role="group" aria-label="Reading level">
+      <button id="btn-kid" aria-pressed="true">Explain it simply</button>
+      <button id="btn-pro" aria-pressed="false">Pro detail</button>
+    </div>
+    <span class="progress-pill" id="progress">0 of 9 explored</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ================= 1. BIG IDEA ================= -->
+<section id="s-idea" data-track="idea">
+  <div class="eyebrow">Stop 1</div>
+  <h2>The robot that knows everything and nothing</h2>
+
+  <div class="kid-only">
+    <p>Imagine you adopt a robot that has read every book in the library. Ask it about volcanoes, it nails it. Ask it what time your shop opens, and it has no idea. It never read anything about <em>you</em>.</p>
+    <p>Worse, when it first wakes up it does not even know how to have a conversation. All it can do is guess the next word. Someone has to teach it to answer questions, follow instructions, and be helpful. That part already happened before you got it.</p>
+    <p>So the robot shows up polite and well read, and completely clueless about your world. Your job is to fix three things:</p>
+    <ul>
+      <li><strong>Facts.</strong> Does it know your actual rules? Your return window, your store credit policy, your rewards perks?</li>
+      <li><strong>Behavior.</strong> Does it answer the way you want? Greeting first, three clear steps, no rambling?</li>
+      <li><strong>Cost.</strong> Can you afford to keep it running once it is good?</li>
+    </ul>
+  </div>
+
+  <div class="pro-only">
+    <p>A base model out of pre-training is an autoregressor. It predicts the next token and nothing more. Post-training is what turns it into something that answers, summarizes, and follows instructions. Both of those stages are finished before the model reaches you, and neither one gave it any knowledge of your organization.</p>
+    <p>What remains is a tuning problem with three distinct axes, and they fail in distinct ways:</p>
+    <ul>
+      <li><strong>Factual grounding.</strong> Does it have your policies, SKUs, inventory, and edge cases, with a citation path back to the source document?</li>
+      <li><strong>Behavioral shape.</strong> Tone, register, response structure, refusal patterns, format compliance. A model can be perfectly grounded and still sound nothing like your brand.</li>
+      <li><strong>Unit economics.</strong> Latency and cost per call at your expected volume, which determines whether any of the above ships.</li>
+    </ul>
+    <p>The common and expensive mistake is reaching for the wrong axis. Teams fine-tune to fix a facts problem, or stuff more documents into the prompt to fix a tone problem. Each axis has its own lever, and the levers differ in one thing that matters more than anything else: whether they touch the weights.</p>
+  </div>
+
+  <div class="callout">
+    <strong>The rule that organizes everything else:</strong>
+    <span class="kid-only">if a lever changes the robot's brain, it is expensive. If it just hands the robot a notebook, it is cheap.</span>
+    <span class="pro-only">if a technique modifies weights, it carries training cost, versioning overhead, and a new artifact to serve. If it writes to an external store, it does not. Sort every vendor pitch by that question first.</span>
+  </div>
+</section>
+
+<!-- ================= 2. THREE LEVERS ================= -->
+<section id="s-levers" data-track="levers">
+  <div class="eyebrow">Stop 2</div>
+  <h2>The three levers</h2>
+  <p>Tap each one. You do not need all three. Most teams need one.</p>
+
+  <div class="grid g3" style="margin-top:20px">
+    <button class="lever card" data-k="rag">
+      <span class="chev">+</span>
+      <span class="emoji">📚</span>
+      <span class="tag">Lever 1</span>
+      <h3>RAG</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">Give it a notebook of facts about you.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">Retrieval augmented generation. Facts, from an external index.</p>
+      <div class="lever-detail">
+        <p class="kid-only"><strong>What it fixes:</strong> the robot not knowing your stuff. You put your policies in a binder next to it. When someone asks a question, it looks the answer up, reads it, then replies.</p>
+        <p class="kid-only"><strong>What it changes:</strong> nothing inside the robot. The binder lives outside. You can update the binder tonight and the robot is smarter tomorrow with zero retraining.</p>
+        <p class="pro-only"><strong>Fixes:</strong> factual grounding. Documents are chunked, embedded, and stored in a vector index outside the model. At query time the relevant chunks are retrieved and injected into the context window before generation.</p>
+        <p class="pro-only"><strong>Touches weights:</strong> no. Which is why it is the cheapest lever and the only one where "update the source, reindex, done" is a real workflow. It also gives you citations, which fine-tuning cannot.</p>
+      </div>
+    </button>
+
+    <button class="lever card" data-k="ft">
+      <span class="chev">+</span>
+      <span class="emoji">🎭</span>
+      <span class="tag">Lever 2</span>
+      <h3>Fine-tuning</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">Teach it manners and habits.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">LoRA and QLoRA. Behavior, by adjusting weights.</p>
+      <div class="lever-detail">
+        <p class="kid-only"><strong>What it fixes:</strong> how the robot sounds and acts. Always say hello first. Answer in three steps. Never use big scary words. That is not a fact you can look up, it is a habit you have to practice into it.</p>
+        <p class="kid-only"><strong>What it changes:</strong> the robot's brain. That is why it costs more. You are not handing it a note, you are changing how it thinks.</p>
+        <p class="pro-only"><strong>Fixes:</strong> habits, not facts. Tone, output structure, step sequencing, house style, domain register. Anything you would otherwise try to enforce with an ever growing system prompt.</p>
+        <p class="pro-only"><strong>Touches weights:</strong> yes. This is the only lever on this page that writes to the model itself. LoRA and QLoRA exist to make that affordable, which is the next section.</p>
+      </div>
+    </button>
+
+    <button class="lever card" data-k="cost">
+      <span class="chev">+</span>
+      <span class="emoji">🪶</span>
+      <span class="tag">Lever 3</span>
+      <h3>Distill and quantize</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">Shrink it so you can afford to keep it.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">Fewer parameters, fewer bits per parameter.</p>
+      <div class="lever-detail">
+        <p class="kid-only"><strong>What it fixes:</strong> the robot being too big and slow and expensive. You train a smaller robot to copy the big one, then you compress it until it fits on a laptop or a phone.</p>
+        <p class="kid-only"><strong>What it changes:</strong> the brain again, but for a different reason. Not to make it smarter. To make it cheaper.</p>
+        <p class="pro-only"><strong>Fixes:</strong> cost and latency, not quality. Distillation trains a smaller student model on outputs from a larger teacher, cutting parameter count. Quantization reduces bits per weight, cutting memory footprint.</p>
+        <p class="pro-only"><strong>Touches weights:</strong> yes, both of them. But treat this as a cost lever rather than a capability lever, and sequence it last, after you know what good looks like.</p>
+      </div>
+    </button>
+  </div>
+
+  <div class="callout" style="margin-top:22px">
+    <strong>The step most people skip:</strong>
+    <span class="kid-only">check your work after every single lever. You might pull one lever, test it, and find out you are already done. Then you just saved yourself a pile of money.</span>
+    <span class="pro-only">run evals after every stage. The point of evaluating between stages is not quality assurance, it is cost avoidance. Teams routinely discover that RAG alone cleared the bar and the planned fine-tune was never needed. These are expensive steps. Do not run them speculatively.</span>
+  </div>
+</section>
+
+<!-- ================= 3. MEMORY MAP ================= -->
+<section id="s-memory" data-track="memory">
+  <div class="eyebrow">Stop 3</div>
+  <h2>Where does the robot keep things?</h2>
+  <p>Five different places, and people mix them up constantly. Tap each to see whether it survives the night.</p>
+
+  <div class="mem" style="margin-top:20px">
+    <button class="mem-row" data-m="weights">
+      <span class="ico">🧠</span>
+      <span>
+        <span class="name">Weights</span>
+        <span class="sub kid-only">Muscle memory. Years of practice baked in.</span>
+        <span class="sub pro-only">Model parameters, set during pre-training and post-training.</span>
+      </span>
+      <span class="badge sticks">Permanent</span>
+      <span class="mem-more">
+        <span class="kid-only">This is like a musician who has practiced for ten years. The instincts, the style, the reflexes. You cannot change it by talking to them. You change it by making them practice differently, which takes a long time.</span>
+        <span class="pro-only">Everything the model learned in pre-training and post-training. Changing weights means a training run, a new checkpoint, and a new artifact to version and serve. Any technique that touches this is the expensive kind, no exceptions.</span>
+        <span class="cost-chip">Changing this costs real money</span>
+      </span>
+    </button>
+
+    <button class="mem-row" data-m="context">
+      <span class="ico">🪧</span>
+      <span>
+        <span class="name">Context window</span>
+        <span class="sub kid-only">A whiteboard. Wiped clean every new conversation.</span>
+        <span class="sub pro-only">The prompt, the chat so far, and anything pasted in.</span>
+      </span>
+      <span class="badge vanish">Gone next chat</span>
+      <span class="mem-more">
+        <span class="kid-only">Everything you type, everything the robot has said so far, and any document you paste. All of it sits on one whiteboard. Start a new chat and the whiteboard gets wiped. A bigger whiteboard is still a whiteboard.</span>
+        <span class="pro-only">Prompt plus conversation history plus any injected documents, including whatever RAG retrieved. Entirely ephemeral and reset per session. Note that it is also where retrieved chunks land, which is why RAG and the context window are often confused: RAG writes to a durable store, but delivers through this.</span>
+        <span class="cost-chip">Free to use, but it disappears</span>
+      </span>
+    </button>
+
+    <button class="mem-row" data-m="kv">
+      <span class="ico">📝</span>
+      <span>
+        <span class="name">KV cache</span>
+        <span class="sub kid-only">Scratch paper for the math it is doing right now.</span>
+        <span class="sub pro-only">Cached key and value tensors for the current generation.</span>
+      </span>
+      <span class="badge vanish">Gone instantly</span>
+      <span class="mem-more">
+        <span class="kid-only">This one confuses everybody because the word "cache" sounds like storage. It is not storage. The robot does a pile of math for every word it writes. The scratch paper saves it from redoing the same math for the next word. That is all. New chat, new scratch paper.</span>
+        <span class="pro-only">Key and value tensors cached so attention does not recompute across the full sequence for every new token. It is an inference optimization for the current generation, not knowledge and not memory. The naming causes genuine confusion in procurement conversations. Prompt caching is a different mechanism: it reuses a repeated prompt prefix across requests, which does persist between calls in a way KV cache does not.</span>
+        <span class="cost-chip">Pure speed optimization, zero memory</span>
+      </span>
+    </button>
+
+    <button class="mem-row" data-m="rag">
+      <span class="ico">📚</span>
+      <span>
+        <span class="name">RAG index</span>
+        <span class="sub kid-only">The binder on the shelf. Still there tomorrow.</span>
+        <span class="sub pro-only">Searchable external index, sitting outside the model.</span>
+      </span>
+      <span class="badge sticks">Sticks around</span>
+      <span class="mem-more">
+        <span class="kid-only">Your documents, chopped up and filed so the robot can find things fast. Because it lives outside the robot, it is still there next week. Changed your policy? Refile that page. No retraining, no new robot.</span>
+        <span class="pro-only">Documents chunked, embedded, and stored in a vector index external to the model. It is shareable, auditable, and updated by reindexing rather than retraining. No weights touched, which is what makes it the cheapest durable option and the only one that supports source citation.</span>
+        <span class="cost-chip">Durable, no training required</span>
+      </span>
+    </button>
+
+    <button class="mem-row" data-m="app">
+      <span class="ico">🗂️</span>
+      <span>
+        <span class="name">Application memory</span>
+        <span class="sub kid-only">Sticky notes the shop keeps about you.</span>
+        <span class="sub pro-only">User profile fields in ordinary software.</span>
+      </span>
+      <span class="badge sticks">Sticks around</span>
+      <span class="mem-more">
+        <span class="kid-only">"This customer is a rewards member." "They prefer email over phone." Those notes have nothing to do with the robot's brain. They are just saved in your app, like any other customer record.</span>
+        <span class="pro-only">Preferences and state your application writes to user profiles or a database during a session: membership tier, channel preference, open ticket history. This is conventional software with nothing model-specific about it, and it is frequently the right answer to something a team was about to solve with fine-tuning.</span>
+        <span class="cost-chip">Regular software, not an AI problem</span>
+      </span>
+    </button>
+  </div>
+
+  <p class="note" style="margin-top:16px">Two of these five vanish the moment a conversation ends. If someone sells you "memory," find out which row they mean.</p>
+</section>
+
+<!-- ================= 4. MYTH BUSTERS ================= -->
+<section id="s-myths" data-track="myths">
+  <div class="eyebrow">Stop 4</div>
+  <h2>Myth busters</h2>
+  <p>Six things people believe that are not true. Tap to check your answer.</p>
+
+  <div class="grid" style="margin-top:20px;gap:12px">
+    <button class="myth">
+      <span class="claim">"Chatting with the model teaches it."</span>
+      <span class="hint">True or false? Tap to find out</span>
+      <span class="myth-truth">
+        <span class="verdict">False.</span>
+        <span class="kid-only">Talking to the robot does not teach it anything. Your conversation goes on the whiteboard, and the whiteboard gets wiped. The only way your chat teaches it anything is if the company collects those chats and uses them in a training run later, and they have to tell you when they do that.</span>
+        <span class="pro-only">Inference does not update weights. A conversation can only influence the model if the provider collects it and includes it in a subsequent training run, which is a disclosed data practice question rather than a property of the model. This matters for procurement in both directions: it means your corrections do not stick, and it means your confidential prompts are not silently learned.</span>
+      </span>
+    </button>
+
+    <button class="myth">
+      <span class="claim">"A bigger context window means it has memory."</span>
+      <span class="hint">True or false? Tap to find out</span>
+      <span class="myth-truth">
+        <span class="verdict">False, and bigger can actually hurt.</span>
+        <span class="kid-only">A bigger whiteboard is still a whiteboard. It still gets wiped. And here is the weird part: when the whiteboard gets really full, the robot pays most attention to the stuff at the top and the bottom, and the middle gets fuzzy. That is why long chats eventually say "let me summarize so we can keep going."</span>
+        <span class="pro-only">Context length is not persistence. It is also not free quality: there is published work on the lost in the middle effect, where retrieval and reasoning accuracy degrade for information positioned in the middle of a long context while the beginning and end stay strong. Long running sessions also force compaction, which is why assistants summarize and continue. Treat context length as a working set limit, not a memory feature.</span>
+      </span>
+    </button>
+
+    <button class="myth">
+      <span class="claim">"RAG trains the model on my documents."</span>
+      <span class="hint">True or false? Tap to find out</span>
+      <span class="myth-truth">
+        <span class="verdict">False.</span>
+        <span class="kid-only">RAG never teaches the robot anything. It just hands it the right page at the right moment. The robot reads it, answers, and forgets it. Next question, new page.</span>
+        <span class="pro-only">RAG performs no training whatsoever. It retrieves and injects. The model's weights are identical before and after you index a million documents. If a vendor describes RAG as training a custom model on your data, that is either a misunderstanding or a sales framing, and it is worth clarifying which.</span>
+      </span>
+    </button>
+
+    <button class="myth">
+      <span class="claim">"KV cache is long term memory."</span>
+      <span class="hint">True or false? Tap to find out</span>
+      <span class="myth-truth">
+        <span class="verdict">False. It is barely even short term.</span>
+        <span class="kid-only">The word "cache" makes it sound like a storage closet. It is scratch paper for one math problem. When the answer is done, it is thrown out.</span>
+        <span class="pro-only">KV cache scopes to a single generation. Prompt caching, by contrast, does reuse a repeated prompt prefix across requests and can meaningfully reduce cost on workloads with a stable prefix. They are different mechanisms with confusingly similar names, and conflating them leads to real architectural errors.</span>
+      </span>
+    </button>
+
+    <button class="myth">
+      <span class="claim">"QLoRA gives you a 4-bit model to run."</span>
+      <span class="hint">True or false? Tap to find out</span>
+      <span class="myth-truth">
+        <span class="verdict">False, and this one costs people money.</span>
+        <span class="kid-only">QLoRA means the <em>practice session</em> was done in a compressed way, so it was cheap to train. How you actually run the robot afterward is a completely separate decision, with its own separate bill.</span>
+        <span class="pro-only">QLoRA quantizes the frozen base during training to cut training memory. It does not determine serving precision. Deciding how to serve the resulting model is an independent choice with independent cost, and teams budget for a cheap fine-tune then get surprised by the inference bill. Ask explicitly: what precision are we training at, and what precision are we serving at.</span>
+      </span>
+    </button>
+
+    <button class="myth">
+      <span class="claim">"A distilled model is a compressed copy of the teacher."</span>
+      <span class="hint">True or false? Tap to find out</span>
+      <span class="myth-truth">
+        <span class="verdict">False. It is a new model.</span>
+        <span class="kid-only">The student robot is not a zipped up version of the teacher. It is its own robot that learned by copying. It will be great at the things it practiced and it will have its own blind spots in places the teacher was fine.</span>
+        <span class="pro-only">Distillation produces a genuinely new model with its own failure surface, not a lossy compression of the teacher. It will not inherit the teacher's capability profile uniformly, and it can fail in places the teacher handled. Evaluate the student independently rather than assuming inherited performance. There is also a rights question, covered later.</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<!-- ================= 5. RAG PIPELINE ================= -->
+<section id="s-pipeline" data-track="pipeline">
+  <div class="eyebrow">Stop 5</div>
+  <h2>How RAG actually works</h2>
+  <p>Eight steps. The first four happen before anyone asks a question. The last four happen while they wait. Click through it.</p>
+
+  <div class="pipe-track" id="pipe-track"></div>
+  <div class="pipe-stage" id="pipe-stage"></div>
+  <div class="pipe-nav">
+    <button class="btn ghost" id="pipe-prev">Back</button>
+    <button class="btn" id="pipe-next">Next step</button>
+    <span class="note" id="pipe-phase"></span>
+  </div>
+
+  <div class="callout" style="margin-top:22px">
+    <strong>Dashed steps are the upgrades.</strong>
+    <span class="kid-only">The original version of RAG was just the six solid steps. Reranking and contextual embeddings got added later because plain retrieval kept grabbing the wrong page.</span>
+    <span class="pro-only">Early RAG was ingest, chunk, embed, store, retrieve, generate. Contextual embeddings and reranking are later additions, and they address the step that turns out to dominate production error rates: retrieval, not generation. Measure retrieval separately from answer quality or you will tune the wrong half of the system.</span>
+  </div>
+</section>
+
+<!-- ================= 6. RETRIEVAL LAB ================= -->
+<section id="s-lab" data-track="lab">
+  <div class="eyebrow">Stop 6</div>
+  <h2>Retrieval lab: stop grabbing the wrong page</h2>
+  <p>Plain vector search misses things. Switch on the upgrades and watch the failure rate drop.</p>
+
+  <div class="lab-toggles" style="margin-top:20px">
+    <label class="toggle" data-lab="ctx">
+      <input type="checkbox" id="lab-ctx">
+      <span>
+        <span class="t-name">Contextual embeddings</span>
+        <span class="t-sub kid-only">Before filing each page, staple a note on top saying which document it came from and what section it is. Now a lonely page that just says "day 31 to 60: store credit" knows it belongs to the refund policy.</span>
+        <span class="t-sub pro-only">Prepend chunk-specific explanatory context to each chunk before embedding, so an isolated chunk carries its document and section situation. Fixes the classic case where a chunk reading "days 31 to 60: store credit" is semantically orphaned from "returns and refunds."</span>
+      </span>
+    </label>
+
+    <label class="toggle" data-lab="bm25">
+      <input type="checkbox" id="lab-bm25">
+      <span>
+        <span class="t-name">Keyword search alongside it (BM25)</span>
+        <span class="t-sub kid-only">Old fashioned word matching, the way search engines always worked. Pair it with the smart meaning-based search and you catch both the exact words and the general idea.</span>
+        <span class="t-sub pro-only">Hybrid search. BM25 is a ranking algorithm, not the only one, but a common default. Embeddings catch semantic relation, BM25 catches exact term matches that embeddings miss, such as SKUs, error codes, and policy numbers. The measured gain from adding it indicates that a real share of failures were keyword problems rather than semantic ones.</span>
+      </span>
+    </label>
+
+    <label class="toggle" data-lab="rerank">
+      <input type="checkbox" id="lab-rerank">
+      <span>
+        <span class="t-name">Reranking</span>
+        <span class="t-sub kid-only">Grab twenty candidate pages instead of three, then read each one carefully and keep only the best few. Grab wide, then be picky.</span>
+        <span class="t-sub pro-only">Retrieve top-N candidates, then re-score them with a more expensive cross-attention model and pass only the top-K to the context. You choose N and K. Costs latency and a second model call, buys precision.</span>
+      </span>
+    </label>
+  </div>
+
+  <div class="meter-box">
+    <div class="meter-label"><span>Retrieval failures</span><span id="lab-stage-name">Plain vector search</span></div>
+    <div class="meter"><div class="meter-fill" id="lab-fill">100%</div></div>
+    <p class="meter-read" id="lab-read"></p>
+  </div>
+
+  <p class="note" style="margin-top:14px">Figures are from Anthropic's published contextual retrieval evaluation, measured as reduction in top-20 chunk retrieval failure rate: 35% with contextual embeddings alone, 49% combined with contextual BM25, and 67% with reranking added. These are reductions in failed retrievals, not accuracy scores, and they come from one evaluation setup rather than a guarantee for yours.</p>
+</section>
+
+<!-- ================= 7. RAG FAILURES ================= -->
+<section id="s-fail" data-track="fail">
+  <div class="eyebrow">Stop 7</div>
+  <h2>Four ways RAG breaks</h2>
+  <p>It is almost never the model's fault. It is usually the plumbing.</p>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="fail-card">
+      <h3>✂️ Bad chunking</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">You chopped the page in the wrong spot. "Returns and refunds" ended up on one card, and the actual 30 day rule ended up on the next one. Now neither card makes sense alone.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">Split boundaries land mid-concept, separating a heading from the rule it governs. The retrieved chunk is technically relevant and practically useless. This is the single most common RAG failure.</p>
+      <p class="fix"><b>Fix:</b> <span class="kid-only">cut along natural boundaries, and staple a context note to every card.</span><span class="pro-only">chunk on semantic boundaries, overlap windows, and add contextual embeddings so orphaned chunks carry their parent context.</span></p>
+    </div>
+
+    <div class="fail-card">
+      <h3>🎯 Retrieval miss</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">Someone says "I want to send it back." The robot grabs the shipping page instead of the refund page, because those words sound like shipping.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">The query embedding lands nearer a semantically adjacent but wrong section. "I want to send it back" matches shipping rather than returns.</p>
+      <p class="fix"><b>Fix:</b> <span class="kid-only">use both kinds of search, then rerank.</span><span class="pro-only">hybrid search plus reranking, and evaluate retrieval with its own metric rather than inferring it from answer quality.</span></p>
+    </div>
+
+    <div class="fail-card">
+      <h3>🕰️ Stale index</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">You updated the policy to version three, but the binder still has version two filed in it. The robot confidently quotes the old rule. This one happens a lot.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">Source of truth moved to v3, the index still holds v2 chunks. The model answers fluently and wrongly, with a citation that looks legitimate.</p>
+      <p class="fix"><b>Fix:</b> <span class="kid-only">make refiling automatic every time a policy changes.</span><span class="pro-only">treat ingest, chunk, embed, store as a pipeline triggered on source change, nightly ETL or event-driven. Critically, the deletion path has to run at the same cadence as the insertion path, or deleted source documents keep answering questions.</span></p>
+    </div>
+
+    <div class="fail-card">
+      <h3>🌫️ Lost in the middle</h3>
+      <p style="margin:0;font-size:.92rem" class="kid-only">You handed the robot so much to read that it only really paid attention to the beginning and the end. The middle went fuzzy.</p>
+      <p style="margin:0;font-size:.92rem" class="pro-only">With long contexts, attention to mid-sequence content degrades relative to the start and end, so a correctly retrieved chunk can still be effectively ignored.</p>
+      <p class="fix"><b>Fix:</b> <span class="kid-only">hand over less, and put the most important page first.</span><span class="pro-only">retrieve fewer, better chunks rather than more, order by relevance with the strongest first, and keep sessions from accumulating unbounded context.</span></p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>The question nobody asks until it bites:</strong>
+    <span class="kid-only">what happens when you delete a document? If you only ever add pages to the binder and never remove them, the robot will keep answering from pages that do not exist anymore.</span>
+    <span class="pro-only">when a document is deleted in the source system, what removes its embeddings? Teams build the insert path carefully and the delete path never, which means retired policies keep serving answers with plausible citations. Audit the deletion path before launch, not after an incident.</span>
+  </div>
+</section>
+
+<!-- ================= 8. LORA ================= -->
+<section id="s-lora" data-track="lora">
+  <div class="eyebrow">Stop 8</div>
+  <h2>Fine-tuning without buying a second warehouse</h2>
+
+  <div class="kid-only">
+    <p>Here is the problem with changing the robot's brain the normal way. If the robot is huge, then your newly trained robot is just as huge. Want one that speaks Spanish, one for support, and one for marketing? That is three enormous robots to store and run.</p>
+    <p>LoRA is the clever trick. Instead of rebuilding the whole brain, you freeze it, and you clip on a tiny attachment that nudges its behavior. The brain stays the same. The attachment is small enough to email.</p>
+  </div>
+
+  <div class="pro-only">
+    <p>A full fine-tune produces a complete copy of the model. Every behavioral variant you want is another full-size checkpoint to store, version, and serve. Three use cases means three of them.</p>
+    <p>LoRA, low rank adaptation, freezes the original weights and trains two small matrices whose product represents the weight update. You serve one base model plus a set of lightweight adapters, swapped per use case.</p>
+  </div>
+
+  <div class="lora-math" style="margin:20px 0">
+    <span class="frozen">W (frozen)</span> &nbsp;+&nbsp; <span class="train">B × A (trained)</span> &nbsp;=&nbsp; your tuned behavior
+  </div>
+
+  <p class="kid-only" style="font-size:.93rem">W is the brain you leave alone. B and A are the two small pieces you actually practice. Multiply them together and you get the nudge.</p>
+  <p class="pro-only" style="font-size:.93rem">W stays frozen. B and A are the only trainable parameters, and their rank is what you tune. The adapter is tiny relative to the base, so storage and swap cost collapse while the base is served once.</p>
+
+  <div class="card" style="margin-top:22px">
+    <h3 style="margin-bottom:4px">How many behaviors do you need?</h3>
+    <p class="note" style="margin:0">Drag to add use cases. Support, marketing, Spanish, legal, and so on.</p>
+    <div class="slider-row">
+      <input type="range" id="lora-range" min="1" max="10" value="3">
+      <strong id="lora-count" style="min-width:108px">3 behaviors</strong>
+    </div>
+    <div class="bar-compare">
+      <div class="bar-line">
+        <span class="bname">Full fine-tune</span>
+        <span class="bar-outer"><span class="bar-inner full" id="bar-full"></span></span>
+        <span class="bval" id="val-full"></span>
+      </div>
+      <div class="bar-line">
+        <span class="bname">LoRA adapters</span>
+        <span class="bar-outer"><span class="bar-inner lora" id="bar-lora"></span></span>
+        <span class="bval" id="val-lora"></span>
+      </div>
+    </div>
+    <p id="lora-verdict" style="margin:16px 0 0;font-weight:700"></p>
+    <p class="note" style="margin-top:6px">Using the illustrative figures from the session: a 350 GB checkpoint per full fine-tune against roughly 35 MB per adapter, plus one copy of the base. Your real numbers depend on model size and adapter rank, so treat the shape of the gap as the lesson rather than the exact totals.</p>
+  </div>
+
+  <h3 style="margin-top:34px">Then QLoRA squeezes the training itself</h3>
+  <p class="kid-only">QLoRA does the same trick, but it also compresses the frozen brain while practicing, storing it in 4 bits instead of 16. Cheaper practice session, same idea.</p>
+  <p class="pro-only">QLoRA, quantized low rank adaptation, keeps the base frozen and stores it in 4-bit rather than 16-bit during training, cutting training memory substantially. The adapters themselves train as usual.</p>
+  <div class="callout">
+    <strong>Say this part out loud in your next vendor call:</strong>
+    <span class="kid-only">QLoRA makes the practice cheap. It does <em>not</em> decide how much it costs to actually run the robot afterward. That is a separate bill.</span>
+    <span class="pro-only">QLoRA sets training precision, not serving precision. "We fine-tuned it cheaply with QLoRA" tells you nothing about inference cost. Ask what precision it will be served at and what that costs at your volume.</span>
+  </div>
+
+  <h3 style="margin-top:30px">How much data do you need?</h3>
+  <p class="kid-only">Less than you think. A few dozen really good examples written by actual humans beat a thousand sloppy ones. Quality over pile size, every time.</p>
+  <p class="pro-only">Far less than most teams assume. Published supervised fine-tuning guidance generally points to starting in the dozens of high quality examples and scaling into the hundreds or low thousands, with quality mattering more than volume. Human-written examples that reflect the behavior you actually want outperform larger synthetic sets, and synthetic data tends to teach the model the generator's habits rather than yours.</p>
+</section>
+
+<!-- ================= 9. SHRINK ================= -->
+<section id="s-shrink" data-track="shrink">
+  <div class="eyebrow">Stop 9</div>
+  <h2>Making it small enough to ship</h2>
+  <p>Two different knobs that people constantly merge into one. Flip them on in order.</p>
+
+  <div class="grid g2" style="margin:20px 0">
+    <label class="toggle" data-lab="distill">
+      <input type="checkbox" id="k-distill">
+      <span>
+        <span class="t-name">Distillation</span>
+        <span class="t-sub kid-only">Fewer brain cells. A small student robot learns by watching a big teacher robot answer questions.</span>
+        <span class="t-sub pro-only">Reduces parameter count. A smaller student is trained on outputs from a larger teacher, which is supervised fine-tuning with a model as the source of training pairs.</span>
+      </span>
+    </label>
+    <label class="toggle" data-lab="quant">
+      <input type="checkbox" id="k-quant">
+      <span>
+        <span class="t-name">Quantization</span>
+        <span class="t-sub kid-only">Fewer decimal places per brain cell. Same number of cells, each one described more roughly.</span>
+        <span class="t-sub pro-only">Reduces bits per weight. Same parameter count, lower precision per parameter.</span>
+      </span>
+    </label>
+  </div>
+
+  <div class="shrink-stage" id="shrink-stage"></div>
+  <p id="shrink-read" style="margin-top:16px;font-weight:700"></p>
+  <p class="note">Illustrative sizing from the session: a 70B teacher distilled to an 8B student, then served at 4-bit to land near 5 GB, which is laptop territory. Actual footprints vary by architecture and quantization method.</p>
+
+  <h3 style="margin-top:30px">The part that is a legal question, not a technical one</h3>
+  <p class="kid-only">You cannot just pick any big robot to be your teacher. You need the right to use it that way. Some companies say so directly in their terms. This has caused real public arguments.</p>
+  <p class="pro-only">Distillation does not require access to the teacher's weights. You generate question and answer pairs and train on them, which is why it works against closed models. That technical possibility is not permission: major providers restrict using their model outputs to train competing models in their terms of use, and this has been the subject of public disputes. Confirm your rights to the teacher before building a student, and get it in writing.</p>
+  <div class="callout">
+    <strong>Both things are true at once:</strong>
+    <span class="kid-only">technically you often can. That does not mean you are allowed to.</span>
+    <span class="pro-only">the technique works without weight access, and the terms of use may still forbid it. Treat "can we do this" and "may we do this" as two separate reviews with two separate owners.</span>
+  </div>
+</section>
+
+<!-- ================= WIZARD ================= -->
+<section id="s-wizard">
+  <div class="eyebrow">Decision tool</div>
+  <h2>Which lever do you actually need?</h2>
+  <p>Three questions. Answer honestly about the symptom you are seeing.</p>
+
+  <div class="wiz" style="margin-top:20px" id="wiz">
+    <div id="wiz-step">
+      <div class="wiz-q" id="wiz-q"></div>
+      <div class="wiz-opts" id="wiz-opts"></div>
+    </div>
+    <div class="wiz-result" id="wiz-result"></div>
+  </div>
+</section>
+
+<!-- ================= CHECKLIST ================= -->
+<section id="s-check">
+  <div class="eyebrow">Take this with you</div>
+  <h2>Nine questions to ask before you sign anything</h2>
+  <p>If someone offers you a "custom model," these are the questions that reveal what you are actually buying. Tick them off as you get answers.</p>
+
+  <div style="margin-top:20px" id="checklist"></div>
+  <p class="note" id="check-count"></p>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="s-quiz">
+  <div class="eyebrow">Check yourself</div>
+  <h2>Eight questions</h2>
+  <p>No peeking. One shot each, then you get the reasoning.</p>
+  <div id="quiz" style="margin-top:20px"></div>
+  <div id="quiz-score"></div>
+</section>
+
+<!-- ================= RECAP ================= -->
+<section id="s-recap">
+  <div class="eyebrow">One page</div>
+  <h2>The whole thing, compressed</h2>
+  <table class="tidy">
+    <thead>
+      <tr><th>Lever</th><th>Fixes</th><th>Touches weights</th><th>Lives where</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Prompting</strong></td><td>Quick shaping, first thing to try</td><td>No</td><td>Context window, wiped each chat</td></tr>
+      <tr><td><strong>RAG</strong></td><td>Facts about your business</td><td>No</td><td>External index, durable</td></tr>
+      <tr><td><strong>LoRA / QLoRA</strong></td><td>Tone, format, habits</td><td>Yes</td><td>Adapter beside the frozen base</td></tr>
+      <tr><td><strong>Distillation</strong></td><td>Cost, by cutting parameters</td><td>Yes, new model</td><td>A separate student model</td></tr>
+      <tr><td><strong>Quantization</strong></td><td>Cost, by cutting bits per weight</td><td>Yes, lower precision</td><td>However you serve it</td></tr>
+      <tr><td><strong>Application memory</strong></td><td>User preferences and state</td><td>No</td><td>Your own database</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout" style="margin-top:24px">
+    <strong>If you remember one sentence:</strong>
+    <span class="kid-only">facts go in the binder, habits go in the brain, and you check your work after every single step so you stop before you spend money you did not need to spend.</span>
+    <span class="pro-only">RAG for facts, fine-tuning for behavior, distillation and quantization for cost, and evals between every stage so you find out you were already done before you fund the next one.</span>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 8px"><strong style="color:#fff">Sources and caveats</strong></p>
+    <p style="margin:0 0 8px">Retrieval figures: Anthropic, <a href="https://www.anthropic.com/news/contextual-retrieval">Introducing Contextual Retrieval</a>, reported as reductions in top-20 chunk retrieval failure rate (35% contextual embeddings, 49% with contextual BM25, 67% with reranking added).</p>
+    <p style="margin:0">Storage, memory, and parameter figures throughout are illustrative examples from the session they came from, not benchmarks. Verify against your own model and hardware before putting them in a budget.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- mode switch ---------------- */
+  var bKid=document.getElementById("btn-kid"),bPro=document.getElementById("btn-pro");
+  function setMode(pro){
+    document.body.classList.toggle("pro",pro);
+    document.body.classList.toggle("kid",!pro);
+    bKid.setAttribute("aria-pressed",String(!pro));
+    bPro.setAttribute("aria-pressed",String(pro));
+  }
+  bKid.onclick=function(){setMode(false);};
+  bPro.onclick=function(){setMode(true);};
+
+  /* ---------------- progress ---------------- */
+  var visited={},total=9,pEl=document.getElementById("progress");
+  function mark(k){
+    if(visited[k])return;
+    visited[k]=true;
+    var n=Object.keys(visited).length;
+    pEl.textContent=n+" of "+total+" explored";
+    if(n===total)pEl.textContent="All 9 explored 🎉";
+  }
+  document.querySelectorAll("[data-track]").forEach(function(s){
+    s.addEventListener("click",function(){mark(s.getAttribute("data-track"));});
+  });
+
+  /* ---------------- expanders ---------------- */
+  document.querySelectorAll(".lever").forEach(function(el){
+    el.addEventListener("click",function(){
+      el.classList.toggle("open");
+      el.querySelector(".chev").textContent=el.classList.contains("open")?"−":"+";
+    });
+  });
+  document.querySelectorAll(".mem-row,.myth").forEach(function(el){
+    el.addEventListener("click",function(){el.classList.toggle("open");});
+  });
+
+  /* ---------------- RAG pipeline ---------------- */
+  var steps=[
+    {n:"Ingest",phase:"before",bonus:false,
+     kid:"Go get the stuff. Your policy pages, your product list, whatever the robot needs to know about you.",
+     pro:"Pull source documents, databases, and records into the pipeline. In production this is a continuous feed rather than a one-time load, with tools ranging from batch ETL to streaming.",
+     viz:"returns-policy-v3.pdf\ninventory.csv\nrewards-terms.docx\n→ queued for processing"},
+    {n:"Chunk",phase:"before",bonus:false,
+     kid:"Chop it into index cards. Not too big, not too small, and please do not cut a rule in half.",
+     pro:"Split documents into retrievable units. Boundary choice is the highest leverage decision in the whole pipeline and the most common source of failure. Splitting a heading away from the rule it governs produces chunks that retrieve well and answer badly.",
+     viz:"\"Returns and Refunds\"\n  ├─ chunk 1: days 1-30, full refund\n  ├─ chunk 2: days 31-60, store credit\n  └─ chunk 3: rewards members, extended"},
+    {n:"Embed",phase:"before",bonus:false,
+     kid:"Turn every card into numbers. Cards about similar things end up with similar numbers, so they sit near each other on a giant invisible map.",
+     pro:"Convert each chunk to a vector. Semantically related chunks land near each other in the embedding space, which is what makes similarity search possible. Same mechanism as pre-training tokenization and embedding, applied to your corpus instead of the open web.",
+     viz:"\"days 31-60, store credit\"\n→ [0.21, -0.88, 0.47, 0.03, ...]\n→ plotted in n-dimensional space"},
+    {n:"Store",phase:"before",bonus:false,
+     kid:"File the cards in a place built for finding things fast.",
+     pro:"Write vectors to an index. A dedicated vector database is one option; Postgres with pgvector is another, and plenty of teams find the dedicated product is not buying them much over what they can stand up themselves. Different stores use different search algorithms, and you do not generally pick one per query.",
+     viz:"vector store\n  13,402 chunks indexed\n  source: policy docs v3\n  last reindex: tonight 02:00"},
+    {n:"Retrieve",phase:"live",bonus:false,
+     kid:"Someone asks a question. Go find the cards that look closest to it.",
+     pro:"The user query is embedded and matched against the index. This is where most production RAG error originates, and it deserves its own metric separate from answer quality.",
+     viz:"query: \"I want a refund, bought it 40 days ago\"\n→ candidate chunks: 20 retrieved"},
+    {n:"Rerank",phase:"live",bonus:true,
+     kid:"Read the twenty cards you grabbed and keep only the best three. Grab wide, then be picky.",
+     pro:"Re-score the candidate set with a more expensive model and pass only the top-K forward. You choose how many to retrieve and how many to keep. Costs a second model call and some latency, buys precision.",
+     viz:"20 candidates\n→ rescored\n→ top 3 kept:\n   [refund windows] [store credit] [rewards]"},
+    {n:"Augment",phase:"live",bonus:true,
+     kid:"Staple the winning cards onto the question before handing it to the robot.",
+     pro:"Inject the selected chunks into the context window alongside the user query. Order matters here: put the strongest chunk first, given that mid-context content gets less attention.",
+     viz:"[retrieved context]\n+ [user question]\n+ [system instructions]\n→ context window"},
+    {n:"Generate",phase:"live",bonus:false,
+     kid:"The robot reads it all and answers, and it can tell you which card it got the answer from.",
+     pro:"The model generates grounded on the injected context. Because chunks carry provenance, you can cite the source document, which is a capability fine-tuning does not give you at all.",
+     viz:"\"Since your purchase was 40 days ago,\n you qualify for store credit.\"\n\n source: returns-policy-v3.pdf, §2"}
+  ];
+  var cur=0,track=document.getElementById("pipe-track"),stage=document.getElementById("pipe-stage"),
+      phaseEl=document.getElementById("pipe-phase");
+
+  steps.forEach(function(s,i){
+    var b=document.createElement("button");
+    b.className="pipe-dot"+(s.bonus?" bonus":"");
+    b.innerHTML='<span class="n">'+(i+1)+'</span>'+s.n;
+    b.onclick=function(){cur=i;render();};
+    track.appendChild(b);
+  });
+
+  function render(){
+    var s=steps[cur];
+    Array.prototype.forEach.call(track.children,function(d,i){
+      d.classList.toggle("active",i===cur);
+      d.classList.toggle("done",i<cur);
+    });
+    stage.innerHTML=
+      '<div class="stage-tag">Step '+(cur+1)+' of 8 &middot; '+
+      (s.phase==="before"?"happens before anyone asks":"happens while they wait")+
+      (s.bonus?" &middot; later addition":"")+'</div>'+
+      '<h3>'+s.n+'</h3>'+
+      '<p class="kid-only">'+s.kid+'</p>'+
+      '<div class="pro-only"><p>'+s.pro+'</p></div>'+
+      '<div class="pipe-viz">'+s.viz+'</div>';
+    document.getElementById("pipe-prev").disabled=(cur===0);
+    document.getElementById("pipe-next").disabled=(cur===steps.length-1);
+    phaseEl.textContent=cur<4?"Setup phase":"Query phase";
+  }
+  document.getElementById("pipe-next").onclick=function(){if(cur<steps.length-1){cur++;render();}};
+  document.getElementById("pipe-prev").onclick=function(){if(cur>0){cur--;render();}};
+  render();
+
+  /* ---------------- retrieval lab ---------------- */
+  var ctx=document.getElementById("lab-ctx"),bm=document.getElementById("lab-bm25"),rr=document.getElementById("lab-rerank"),
+      fill=document.getElementById("lab-fill"),read=document.getElementById("lab-read"),sname=document.getElementById("lab-stage-name");
+
+  function labUpdate(){
+    [ctx,bm,rr].forEach(function(i){i.closest(".toggle").classList.toggle("on",i.checked);});
+    var pct=100,label="Plain vector search",msg="";
+    if(ctx.checked&&bm.checked&&rr.checked){
+      pct=33;label="Everything on";
+      msg="Contextual embeddings, hybrid keyword search, and reranking together: 67% fewer failed retrievals. Note that the baseline failure rate was already low, so this is a proportional reduction on a small number, and it still mattered enough to be the dominant error source in production.";
+    }else if(ctx.checked&&bm.checked){
+      pct=51;label="Contextual embeddings + BM25";
+      msg="49% fewer failed retrievals. The jump from 35% to 49% came purely from adding keyword search, which tells you a real share of the remaining misses were exact-term problems, not meaning problems.";
+    }else if(ctx.checked&&rr.checked){
+      pct=40;label="Contextual embeddings + reranking";
+      msg="Better than either alone. The published stack measured contextual embeddings, then BM25, then reranking, so this exact pairing is an interpolation rather than a reported number. Add hybrid search too.";
+    }else if(bm.checked&&rr.checked){
+      pct=55;label="BM25 + reranking";
+      msg="Helps, but you are leaving the cheapest win on the table. Contextual embeddings fix orphaned chunks at index time, before retrieval even runs.";
+    }else if(ctx.checked){
+      pct=65;label="Contextual embeddings only";
+      msg="35% fewer failed retrievals from one change at index time: prepending each chunk's document and section context before embedding it.";
+    }else if(bm.checked){
+      pct=78;label="Hybrid search only";
+      msg="Catches exact terms that embeddings miss, such as SKUs and error codes. Useful, but the chunks are still semantically orphaned.";
+    }else if(rr.checked){
+      pct=72;label="Reranking only";
+      msg="You are being picky about a candidate set that was assembled badly. Fix retrieval before you polish ranking.";
+    }else{
+      msg="Nothing on. Retrieve and generate, no reranking, no keyword matching, no context on the chunks. This is where hallucinated policy answers come from: the model answers fluently from the wrong page.";
+    }
+    fill.style.width=pct+"%";
+    fill.textContent=pct+"%";
+    sname.textContent=label;
+    read.textContent=msg;
+  }
+  [ctx,bm,rr].forEach(function(i){i.addEventListener("change",labUpdate);});
+  labUpdate();
+
+  /* ---------------- LoRA ---------------- */
+  var rng=document.getElementById("lora-range");
+  function loraUpdate(){
+    var n=+rng.value,
+        fullGB=350*n,
+        loraGB=350+(0.035*n),
+        max=350*10;
+    document.getElementById("lora-count").textContent=n+(n===1?" behavior":" behaviors");
+    document.getElementById("bar-full").style.width=(fullGB/max*100)+"%";
+    document.getElementById("bar-lora").style.width=(loraGB/max*100)+"%";
+    document.getElementById("val-full").textContent=fullGB.toLocaleString()+" GB";
+    document.getElementById("val-lora").textContent=loraGB.toFixed(2)+" GB";
+    var v=document.getElementById("lora-verdict");
+    if(n===1){
+      v.textContent="With one behavior the gap is small. LoRA still wins on training memory, but storage is close.";
+    }else{
+      v.textContent="Full fine-tuning stores "+n+" complete models. LoRA stores one base plus "+n+" adapters of about 35 MB each, roughly "+Math.round(fullGB/loraGB)+" times less, and you can swap adapters at serving time instead of swapping models.";
+    }
+  }
+  rng.addEventListener("input",loraUpdate);
+  loraUpdate();
+
+  /* ---------------- shrink ---------------- */
+  var kd=document.getElementById("k-distill"),kq=document.getElementById("k-quant"),
+      sstage=document.getElementById("shrink-stage"),sread=document.getElementById("shrink-read");
+
+  function shrinkUpdate(){
+    [kd,kq].forEach(function(i){i.closest(".toggle").classList.toggle("on",i.checked);});
+    var blobs=[{name:"Teacher",size:"70B parameters, 16-bit",px:120}];
+    if(kd.checked)blobs.push({name:"Student",size:"8B parameters, 16-bit",px:62});
+    if(kd.checked&&kq.checked)blobs.push({name:"Student, quantized",size:"8B at 4-bit, about 5 GB",px:34});
+    else if(kq.checked)blobs.push({name:"Teacher, quantized",size:"70B at 4-bit, still large",px:74});
+
+    sstage.innerHTML=blobs.map(function(b){
+      return '<div class="blob"><div class="circle" style="width:'+b.px+'px;height:'+b.px+'px"></div>'+
+             '<div class="bl-name">'+b.name+'</div><div class="bl-size">'+b.size+'</div></div>';
+    }).join("");
+
+    if(kd.checked&&kq.checked){
+      sread.textContent="This is where the economics turn. Fewer parameters, then fewer bits per parameter, and the thing runs on a laptop or a phone. Evaluate the student on your own tasks though: it is a new model, not a compressed teacher.";
+    }else if(kd.checked){
+      sread.textContent="Parameter count dropped, so cost and latency dropped. It is still 16-bit, so memory per parameter has not moved yet.";
+    }else if(kq.checked){
+      sread.textContent="Each parameter got cheaper to store, but there are still 70 billion of them. Quantization alone rarely gets a large model onto small hardware.";
+    }else{
+      sread.textContent="Full size teacher. Capable, and expensive at volume. Flip a knob.";
+    }
+  }
+  [kd,kq].forEach(function(i){i.addEventListener("change",shrinkUpdate);});
+  shrinkUpdate();
+
+  /* ---------------- wizard ---------------- */
+  var wq=document.getElementById("wiz-q"),wo=document.getElementById("wiz-opts"),
+      wr=document.getElementById("wiz-result"),wstep=document.getElementById("wiz-step");
+
+  var flow=[
+    {q:"Is the model saying things that are factually wrong about your business?",
+     opts:[{t:"Yes, it gets our policies, products, or numbers wrong",go:"rag"},
+           {t:"No, the facts are right",go:1}]},
+    {q:"Are the facts right but the answers come out in the wrong voice, wrong format, or wrong order?",
+     opts:[{t:"Yes, it does not sound like us or follow our structure",go:"ft"},
+           {t:"No, it sounds fine",go:2}]},
+    {q:"Is it correct and on-brand, but too slow or too expensive at your volume?",
+     opts:[{t:"Yes, the bill or the latency is the blocker",go:"cost"},
+           {t:"No, it works and we can afford it",go:"none"}]}
+  ];
+
+  var results={
+    rag:{cls:"vb-rag",h:"Start with RAG",
+      kid:"This is a facts problem, so the robot needs a binder, not a new brain. Put your documents in a searchable store and hand it the right page at the right time. Do not fine-tune for this. Fine-tuning will not reliably teach it your return window, and it cannot cite a source.",
+      pro:"Facts problem. Build the retrieval pipeline: ingest, chunk, embed, store, retrieve, rerank, augment, generate. Add contextual embeddings and hybrid search from the start rather than retrofitting them. Fine-tuning is the wrong tool here: it does not reliably install discrete facts, it has no citation path, and every policy change becomes a training run instead of a reindex.",
+      next:"Then run evals. You may well be done."},
+    ft:{cls:"vb-ft",h:"Fine-tune with LoRA or QLoRA",
+      kid:"This is a habits problem, so you do need to touch the brain. Use LoRA so you are clipping on a small attachment instead of rebuilding the whole thing. Start with a few dozen really good examples written by actual people.",
+      pro:"Behavioral problem. Use LoRA, or QLoRA if training memory is the constraint, and start in the dozens of high quality human-written examples rather than a large synthetic set. Before you commit: try the system prompt first. A good deal of what teams fine-tune for turns out to be achievable with prompting plus evals, at a fraction of the cost and with no new artifact to version.",
+      next:"Confirm separately what precision you will serve at. QLoRA does not answer that."},
+    cost:{cls:"vb-cost",h:"Distill, then quantize",
+      kid:"Quality is fine, the bill is the problem. Train a smaller student robot on the big one, then compress it. Check the smaller one carefully afterward, because it is a new robot with its own blind spots.",
+      pro:"Cost problem, and the right one to have, because it means quality is settled. Distill to cut parameter count, then quantize to cut bits per weight. Two caveats: confirm you have the rights to use the teacher model this way, in writing, and evaluate the student independently rather than assuming it inherits the teacher's performance profile.",
+      next:"Re-run your full eval suite on the student. Do not assume inheritance."},
+    none:{cls:"vb-none",h:"Do nothing yet",
+      kid:"Honestly? If it is accurate, sounds right, and you can afford it, you are done. Spending money on the next lever would be spending money for no reason.",
+      pro:"Then stop. Every lever on this page carries cost, operational overhead, and a new artifact to maintain. The discipline of running evals between stages exists precisely so you can find this out and stop here. Revisit when a symptom appears, not on a roadmap cadence.",
+      next:"Keep your evals running so you notice when something drifts."}
+  };
+
+  function wizShow(i){
+    var s=flow[i];
+    wq.textContent=s.q;
+    wo.innerHTML="";
+    s.opts.forEach(function(o){
+      var b=document.createElement("button");
+      b.className="wiz-opt";
+      b.textContent=o.t;
+      b.onclick=function(){
+        if(typeof o.go==="number")wizShow(o.go);
+        else wizEnd(o.go);
+      };
+      wo.appendChild(b);
+    });
+  }
+  function wizEnd(k){
+    var r=results[k];
+    wstep.style.display="none";
+    wr.className="wiz-result show";
+    wr.innerHTML='<div class="verdict-box '+r.cls+'"><h3>'+r.h+'</h3>'+
+      '<p class="kid-only" style="margin:0">'+r.kid+'</p>'+
+      '<div class="pro-only"><p style="margin:0">'+r.pro+'</p></div></div>'+
+      '<p style="font-weight:700;margin-bottom:14px">Next: '+r.next+'</p>'+
+      '<button class="btn ghost" id="wiz-again">Start over</button>';
+    document.getElementById("wiz-again").onclick=function(){
+      wstep.style.display="";wr.className="wiz-result";wizShow(0);
+    };
+  }
+  wizShow(0);
+
+  /* ---------------- checklist ---------------- */
+  var checks=[
+    {q:"What exactly are you changing: weights, an index, or just the prompt?",
+     why:"This single question sorts every proposal into cheap or expensive, and most pitches do not volunteer the answer."},
+    {q:"When you say custom model, do you mean you changed the weights, or that you built RAG?",
+     why:"Both get marketed as a custom model. One is a training run, the other is a search index beside an off-the-shelf model."},
+    {q:"Where does it live, and whose infrastructure is it on?",
+     why:"A vector database is a system you now operate, monitor, and pay for. Find out whose it is."},
+    {q:"Who owns the adapter, the student model, and the index?",
+     why:"If they built it on your data, ownership and portability should be written down, not assumed."},
+    {q:"Do we have documented rights to the teacher model?",
+     why:"Distillation works technically against models you may not be permitted to distill. This is a legal review, not an engineering one."},
+    {q:"What triggers a reindex when our policies change?",
+     why:"Stale index is one of the most common RAG failures, and the answer should be an automated trigger rather than a person remembering."},
+    {q:"What removes embeddings when a source document is deleted?",
+     why:"Teams build the insert path and skip the delete path, so retired documents keep answering questions with credible citations."},
+    {q:"What precision are we training at, and what precision are we serving at?",
+     why:"QLoRA makes training cheap and says nothing about inference cost. These are two different bills."},
+    {q:"What evals prove this worked, and who runs them between stages?",
+     why:"Evals between stages are how you discover the next expensive step was never necessary."}
+  ];
+  var cl=document.getElementById("checklist"),cc=document.getElementById("check-count");
+  checks.forEach(function(c,i){
+    var l=document.createElement("label");
+    l.className="check-item";
+    l.innerHTML='<input type="checkbox"><span><span class="q">'+(i+1)+'. '+c.q+'</span>'+
+                '<span class="why">'+c.why+'</span></span>';
+    l.querySelector("input").addEventListener("change",function(){
+      l.classList.toggle("done",this.checked);
+      var done=cl.querySelectorAll(".check-item.done").length;
+      cc.textContent=done+" of "+checks.length+" answered"+(done===checks.length?". You now know what you are buying.":"");
+    });
+    cl.appendChild(l);
+  });
+  cc.textContent="0 of "+checks.length+" answered";
+
+  /* ---------------- quiz ---------------- */
+  var qs=[
+    {q:"Your support bot keeps stating the wrong return window. Which lever?",
+     o:["Fine-tune it on examples of correct answers","Build RAG over the policy documents","Enlarge the context window","Distill it to a smaller model"],a:1,
+     e:"Wrong facts is a grounding problem. RAG puts the actual policy in a searchable store and hands over the right chunk, and it gives you a citation. Fine-tuning does not reliably install discrete facts and cannot cite a source, so every policy update would become a training run."},
+    {q:"The bot is factually perfect but rambles and never greets the customer. Which lever?",
+     o:["RAG over your style guide","Fine-tuning with LoRA","Quantization","A bigger KV cache"],a:1,
+     e:"Tone and structure are habits, not facts. That is behavior, which lives in the weights. LoRA lets you change it without storing a whole second copy of the model. Worth trying the system prompt first, though."},
+    {q:"Which of these survives when a user starts a brand new chat?",
+     o:["The context window","The KV cache","The RAG index","Nothing does"],a:2,
+     e:"The index sits outside the model entirely, which is exactly why it is durable and cheap to update. The context window and the KV cache both reset."},
+    {q:"What does QLoRA actually quantize?",
+     o:["The final model you serve","The frozen base during training","The retrieved chunks","The embeddings in your vector store"],a:1,
+     e:"QLoRA stores the frozen base in 4-bit during training to cut training memory. Serving precision is a separate decision with a separate cost, and this is the misconception that surprises budgets."},
+    {q:"Your chunk reads only 'days 31 to 60: store credit' and retrieval keeps missing it. Best first fix?",
+     o:["Switch vector databases","Add contextual embeddings","Fine-tune the model","Shrink the context window"],a:1,
+     e:"The chunk is semantically orphaned from its parent section. Contextual embeddings prepend document and section context before embedding, which fixes it at index time without touching the model. Anthropic measured a 35% reduction in retrieval failures from that change alone."},
+    {q:"A vendor says their distilled model is a compressed copy of GPT-class quality. What is wrong with that claim?",
+     o:["Distillation is not technically possible","A distilled model is a new model with its own blind spots","Distillation requires the teacher's weights","Nothing, that is accurate"],a:1,
+     e:"It is a new model trained on the teacher's outputs, not a lossy compression, so it will not inherit the capability profile uniformly. It also does not require weight access, which is precisely why the rights question matters."},
+    {q:"Policy moved to version 3 but the bot still quotes version 2. What broke?",
+     o:["The model's weights","The chunking strategy","The reindex pipeline","The reranker"],a:2,
+     e:"Classic stale index. Ingest, chunk, embed, store has to re-run when the source changes, and the deletion path has to run at the same cadence or retired documents keep answering."},
+    {q:"RAG cleared your eval bar on the first try. What do you do next?",
+     o:["Fine-tune anyway, for consistency","Distill to cut cost preemptively","Stop, and keep the evals running","Expand the context window"],a:2,
+     e:"This is the whole point of evaluating between stages. Every remaining lever costs money, operational overhead, and a new artifact to maintain. Finding out you were already done is the saving."}
+  ];
+  var qw=document.getElementById("quiz"),answered=0,right=0;
+  qs.forEach(function(item,i){
+    var d=document.createElement("div");
+    d.className="quiz-q";
+    d.innerHTML='<div class="qnum">Question '+(i+1)+'</div><div class="qtext">'+item.q+'</div>'+
+      '<div class="quiz-opts"></div><div class="quiz-exp"><strong>Why:</strong> '+item.e+'</div>';
+    var box=d.querySelector(".quiz-opts");
+    item.o.forEach(function(opt,j){
+      var b=document.createElement("button");
+      b.className="quiz-opt";b.textContent=opt;
+      b.onclick=function(){
+        Array.prototype.forEach.call(box.children,function(c,k){
+          c.disabled=true;
+          if(k===item.a)c.classList.add("right");
+          else if(k===j)c.classList.add("wrong");
+        });
+        d.querySelector(".quiz-exp").classList.add("show");
+        answered++;if(j===item.a)right++;
+        if(answered===qs.length){
+          var pct=Math.round(right/qs.length*100),line;
+          if(pct===100)line="Perfect. You can run the vendor call.";
+          else if(pct>=75)line="Solid. Reread the stop that tripped you up.";
+          else if(pct>=50)line="Halfway there. The memory map and the myth busters are the two to revisit.";
+          else line="Worth another pass. Start at Stop 2 and work forward.";
+          document.getElementById("quiz-score").innerHTML=
+            '<div class="score-card"><span class="big">'+right+' / '+qs.length+'</span>'+
+            '<p style="margin:10px 0 0">'+line+'</p></div>';
+        }
+      };
+      box.appendChild(b);
+    });
+    qw.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
