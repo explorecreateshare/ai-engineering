@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a Language Model: The Wonderland Edition</title>
+<style>
+  :root{
+    --cream:#FBF7F0;
+    --cream-2:#F3ECE0;
+    --ink:#241B2F;
+    --ink-soft:#4A3F5C;
+    --plum:#6B3FA0;
+    --plum-light:#9B7BC4;
+    --teal:#0E7C7B;
+    --gold:#D99A2B;
+    --rose:#C0455F;
+    --line:#E0D6C6;
+    --shadow:0 1px 2px rgba(36,27,47,.06),0 8px 24px rgba(36,27,47,.08);
+    --radius:14px;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--cream);color:var(--ink);
+    font-family:var(--sans);font-size:17px;line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:0 22px}
+
+  /* ---------- header ---------- */
+  header.hero{
+    background:
+      radial-gradient(1100px 420px at 12% -10%, rgba(107,63,160,.20), transparent 60%),
+      radial-gradient(900px 400px at 92% 0%, rgba(14,124,123,.18), transparent 62%),
+      linear-gradient(180deg,#2E2340 0%,#241B2F 100%);
+    color:#F6F1E8;padding:56px 0 40px;position:relative;overflow:hidden;
+  }
+  header.hero:after{
+    content:"";position:absolute;inset:auto 0 -1px 0;height:26px;
+    background:var(--cream);
+    -webkit-mask:radial-gradient(16px 20px at 50% 0,transparent 98%,#000 100%) repeat-x;
+    mask:radial-gradient(16px 20px at 50% 0,transparent 98%,#000 100%) repeat-x;
+    -webkit-mask-size:34px 26px;mask-size:34px 26px;
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--gold);margin:0 0 14px;
+  }
+  h1{
+    font-family:var(--serif);font-weight:600;font-size:clamp(34px,6vw,58px);
+    line-height:1.05;margin:0 0 16px;letter-spacing:-.02em;
+  }
+  h1 em{font-style:italic;color:var(--plum-light)}
+  .lede{font-size:clamp(17px,2.2vw,20px);color:#D9D0E4;max-width:62ch;margin:0 0 26px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+  .pill{
+    font-family:var(--mono);font-size:12px;letter-spacing:.04em;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+    padding:6px 12px;border-radius:999px;color:#E8E1F0;
+  }
+
+  /* ---------- mode switch ---------- */
+  .modebar{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+    border-radius:var(--radius);padding:14px 16px;
+  }
+  .modebar .label{font-size:14px;color:#CFC5DD;flex:1 1 180px}
+  .switch{display:flex;background:rgba(0,0,0,.28);border-radius:999px;padding:4px;gap:4px}
+  .switch button{
+    font:inherit;font-size:14px;font-weight:600;border:0;cursor:pointer;
+    padding:8px 16px;border-radius:999px;background:transparent;color:#C9BFD8;
+    transition:background .18s,color .18s;
+  }
+  .switch button[aria-pressed="true"]{background:var(--gold);color:#2A1F12}
+
+  /* ---------- sticky nav ---------- */
+  nav.steps{
+    position:sticky;top:0;z-index:40;background:rgba(251,247,240,.93);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  nav.steps .inner{display:flex;gap:4px;overflow-x:auto;padding:10px 22px;max-width:980px;margin:0 auto;scrollbar-width:thin}
+  nav.steps a{
+    flex:0 0 auto;font-size:13px;font-weight:600;text-decoration:none;color:var(--ink-soft);
+    padding:7px 12px;border-radius:999px;white-space:nowrap;border:1px solid transparent;
+  }
+  nav.steps a:hover{background:var(--cream-2);color:var(--plum)}
+  nav.steps a.active{background:var(--plum);color:#fff}
+  .progress{height:3px;background:var(--line)}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--plum),var(--teal));transition:width .25s}
+
+  /* ---------- sections ---------- */
+  section.step{padding:52px 0 8px;border-bottom:1px dashed var(--line)}
+  section.step:last-of-type{border-bottom:0}
+  .step-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:8px}
+  .step-num{
+    flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;
+    font-family:var(--mono);font-weight:700;font-size:17px;color:#fff;
+    background:linear-gradient(145deg,var(--plum),#4B2A75);box-shadow:var(--shadow);
+  }
+  h2{font-family:var(--serif);font-size:clamp(25px,3.6vw,34px);line-height:1.15;margin:4px 0 2px;letter-spacing:-.01em}
+  .step-sub{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin:0}
+  h3{font-family:var(--serif);font-size:21px;margin:30px 0 8px}
+
+  /* ---------- dual mode text ---------- */
+  .dual{margin:18px 0}
+  .kid,.pro{display:none;animation:fade .25s ease}
+  body.mode-kid .kid{display:block}
+  body.mode-pro .pro{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .kid{
+    background:#FFF9EC;border:1px solid #F0DFB8;border-left:4px solid var(--gold);
+    padding:16px 18px;border-radius:10px;
+  }
+  .pro{
+    background:#F1F6F6;border:1px solid #CBE2E1;border-left:4px solid var(--teal);
+    padding:16px 18px;border-radius:10px;
+  }
+  .kid p,.pro p{margin:0 0 10px}
+  .kid p:last-child,.pro p:last-child{margin-bottom:0}
+  .tag{
+    display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;margin-bottom:8px;opacity:.75;font-weight:700;
+  }
+
+  /* ---------- lab card ---------- */
+  .lab{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin:22px 0;box-shadow:var(--shadow);
+  }
+  .lab h4{
+    margin:0 0 4px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--plum);
+  }
+  .lab .hint{font-size:14px;color:var(--ink-soft);margin:0 0 16px}
+
+  /* ---------- controls ---------- */
+  button.btn{
+    font:inherit;font-weight:600;font-size:15px;cursor:pointer;border-radius:10px;
+    padding:10px 18px;border:1px solid var(--plum);background:var(--plum);color:#fff;
+    transition:transform .12s,filter .18s;
+  }
+  button.btn:hover{filter:brightness(1.08)}
+  button.btn:active{transform:translateY(1px)}
+  button.btn.ghost{background:#fff;color:var(--plum)}
+  button.btn.small{padding:7px 13px;font-size:14px}
+  input[type="text"]{
+    font:inherit;font-size:16px;padding:11px 14px;border:1px solid var(--line);
+    border-radius:10px;background:var(--cream);color:var(--ink);width:100%;
+  }
+  input[type="text"]:focus{outline:2px solid var(--plum-light);outline-offset:1px}
+  input[type="range"]{width:100%;accent-color:var(--plum)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px}
+  .ctl label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+  .ctl .val{font-family:var(--mono);color:var(--plum);font-weight:700}
+  .chipset{display:flex;gap:6px;flex-wrap:wrap}
+  .chipset button{
+    font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 12px;
+    border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);
+  }
+  .chipset button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* ---------- tokens ---------- */
+  .tokens{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+  .tok{
+    font-family:var(--mono);font-size:14px;padding:6px 9px;border-radius:7px;
+    border:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;gap:1px;
+  }
+  .tok small{font-size:10px;opacity:.65;letter-spacing:.02em}
+  .statline{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:var(--ink-soft);margin-top:6px}
+  .statline b{font-family:var(--mono);color:var(--ink);font-size:16px}
+
+  /* ---------- output boxes ---------- */
+  .out{
+    font-family:var(--mono);font-size:15px;line-height:1.7;background:var(--ink);color:#EDE6F5;
+    padding:16px 18px;border-radius:10px;margin-top:14px;min-height:54px;overflow-wrap:anywhere;
+  }
+  .out .dim{color:#9B8FAE}
+  .out .hi{color:var(--gold);font-weight:700}
+  .out .good{color:#7BD3A0}
+
+  /* ---------- grids / viz ---------- */
+  .heat{border-collapse:separate;border-spacing:3px;font-size:13px;width:100%}
+  .heat th{font-family:var(--mono);font-weight:600;font-size:12px;color:var(--ink-soft);padding:3px 5px;text-align:center}
+  .heat th.rowh{text-align:right;white-space:nowrap}
+  .heat td{
+    text-align:center;border-radius:6px;padding:9px 4px;font-family:var(--mono);
+    font-size:12px;cursor:default;color:#fff;transition:outline .12s;
+  }
+  .heat tr.sel td{outline:2px solid var(--gold)}
+  .scroll-x{overflow-x:auto}
+  .bars{display:grid;gap:7px;margin-top:4px}
+  .bar{display:grid;grid-template-columns:78px 1fr 52px;gap:10px;align-items:center;font-size:14px}
+  .bar .track{background:var(--cream-2);border-radius:999px;height:16px;overflow:hidden}
+  .bar .fill{height:100%;background:linear-gradient(90deg,var(--plum),var(--plum-light));border-radius:999px;transition:width .3s}
+  .bar .num{font-family:var(--mono);font-size:13px;color:var(--ink-soft);text-align:right}
+  .bar .name{font-family:var(--mono);font-size:13px}
+
+  /* ---------- callouts ---------- */
+  .why{
+    border-left:4px solid var(--rose);background:#FDF2F4;border:1px solid #F2D5DC;
+    border-left:4px solid var(--rose);padding:14px 18px;border-radius:10px;margin:20px 0;
+  }
+  .why .tag{color:var(--rose)}
+  .ask{
+    background:var(--ink);color:#EDE6F5;border-radius:var(--radius);padding:18px 20px;margin:20px 0;
+  }
+  .ask .tag{color:var(--gold)}
+  .ask ul{margin:8px 0 0;padding-left:20px}
+  .ask li{margin:6px 0;font-size:15px;color:#D9D0E4}
+  .ask li b{color:#fff}
+
+  /* ---------- quiz ---------- */
+  .q{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px;background:#fff}
+  .q p.qt{font-weight:600;margin:0 0 10px}
+  .q .opts{display:grid;gap:7px}
+  .q .opts button{
+    font:inherit;font-size:15px;text-align:left;cursor:pointer;padding:10px 14px;
+    border-radius:9px;border:1px solid var(--line);background:var(--cream);color:var(--ink);
+  }
+  .q .opts button:hover{border-color:var(--plum-light)}
+  .q .opts button.right{background:#E7F6EE;border-color:#59B88A;font-weight:600}
+  .q .opts button.wrong{background:#FBE9EC;border-color:#D98B9C;opacity:.85}
+  .q .fb{font-size:14px;margin-top:10px;display:none;color:var(--ink-soft)}
+  .q.answered .fb{display:block}
+  .score{
+    font-family:var(--mono);font-size:15px;background:var(--cream-2);border:1px solid var(--line);
+    border-radius:10px;padding:12px 16px;margin-top:4px;
+  }
+
+  /* ---------- glossary ---------- */
+  .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
+  .gterm{background:#fff;border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+  .gterm b{display:block;font-family:var(--mono);font-size:14px;color:var(--plum);margin-bottom:4px}
+  .gterm span{font-size:14px;color:var(--ink-soft)}
+
+  footer{background:var(--ink);color:#B9AECA;padding:34px 0;margin-top:44px;font-size:14px}
+  footer a{color:var(--gold)}
+  .note{font-size:13px;color:var(--ink-soft);font-style:italic;margin-top:10px}
+  @media (max-width:620px){
+    .bar{grid-template-columns:64px 1fr 44px}
+    .step-num{width:38px;height:38px;font-size:15px}
+  }
+</style>
+</head>
+<body class="mode-kid"><div id="hub-bar" style="position:sticky;top:0;z-index:9999;background:#FFF6E9;border-bottom:3px solid #17263F;padding:9px 16px;display:flex;align-items:center;gap:12px;font-family:'Baloo 2',Nunito,system-ui,sans-serif;font-weight:700"><a href="../index.html" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#17263F;background:#FFC43D;border:3px solid #17263F;border-radius:12px;box-shadow:3px 3px 0 #17263F;padding:6px 14px;font-size:14px">&#8592; Course hub</a><span style="font-size:13px;color:#46556E;font-weight:700">Extra lesson &middot; Build a Language Model: The Wonderland Edition</span></div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Interactive Module &middot; 8 Steps &middot; Hands On</p>
+    <h1>Build a Language Model,<br><em>the Wonderland way</em></h1>
+    <p class="lede">
+      Every chatbot you have ever typed into runs the same eight steps. Here they are, one at a time,
+      with buttons to press. By the end you will know what happens after you hit Submit, and why the
+      answer is sometimes brilliant and sometimes nonsense.
+    </p>
+    <div class="hero-meta">
+      <span class="pill">Reading time 25 min</span>
+      <span class="pill">Playing time, as long as you like</span>
+      <span class="pill">No math required</span>
+      <span class="pill">Dataset: Alice in Wonderland</span>
+    </div>
+    <div class="modebar">
+      <span class="label"><b>Pick how you want it explained.</b> Switch any time. Every step has both.</span>
+      <div class="switch" role="group" aria-label="Explanation level">
+        <button id="m-kid" aria-pressed="true">Explain it simply</button>
+        <button id="m-pro" aria-pressed="false">Give me the depth</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" aria-label="Steps">
+  <div class="inner" id="navinner">
+    <a href="#s1">1 Dumbest model</a>
+    <a href="#s2">2 Tokens</a>
+    <a href="#s3">3 Embeddings</a>
+    <a href="#s4">4 Attention</a>
+    <a href="#s5">5 Many heads</a>
+    <a href="#s6">6 Build the machine</a>
+    <a href="#s7">7 Generate</a>
+    <a href="#s8">8 Train and tune</a>
+    <a href="#quiz">Quiz</a>
+    <a href="#gloss">Glossary</a>
+  </div>
+  <div class="progress"><i id="prog"></i></div>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ STEP 1 ============ -->
+<section class="step" id="s1">
+  <div class="step-head">
+    <div class="step-num">1</div>
+    <div>
+      <p class="step-sub">The before picture</p>
+      <h2>The dumbest model ever built</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>Imagine you read Alice in Wonderland and wrote down every word that ever came right after
+      the word <b>Alice</b>. Now, to make a sentence, you pick one of those words at random. Then you
+      do the same for whatever word you just picked.</p>
+      <p>That is the whole trick. No thinking. It is like a parrot that memorized which words are
+      neighbors. The sentences will sound almost real, which is the sneaky part. Almost real is not
+      the same as making sense.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>This is a first-order Markov chain, built from a bigram frequency table over the corpus.
+      Next-token probability depends on exactly one previous token, so the model has no memory beyond
+      position <code>n-1</code> and no notion of meaning at all.</p>
+      <p>The useful observation from the live build: the output is not random, it is <b>plausible</b>.
+      That plausibility is a floor, not an achievement. Fluency and understanding are separable, and
+      almost every failure mode people complain about in production models is a version of this gap.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 1 &middot; Run the parrot</h4>
+    <p class="hint">A real bigram model built from a small slice of Alice. Press generate a few times.
+    Notice how it loops and how it says nothing.</p>
+    <div class="row">
+      <button class="btn" id="dumb-go">Generate a sentence</button>
+      <button class="btn ghost small" id="dumb-show">Show the lookup table</button>
+    </div>
+    <div class="out" id="dumb-out"><span class="dim">Press generate.</span></div>
+    <div class="out" id="dumb-table" style="display:none"></div>
+  </div>
+
+  <div class="why">
+    <span class="tag">Why this matters at work</span>
+    <p style="margin:0">When a model gives you a confident, well-formed, completely wrong answer, this
+    is the ghost you are seeing. Fluency comes cheap. Everything in steps 2 through 8 exists to buy
+    the thing fluency does not include.</p>
+  </div>
+</section>
+
+<!-- ============ STEP 2 ============ -->
+<section class="step" id="s2">
+  <div class="step-head">
+    <div class="step-num">2</div>
+    <div>
+      <p class="step-sub">Words into numbers</p>
+      <h2>Tokenization</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>Computers cannot read letters. They only do numbers. So before anything else, your sentence
+      gets chopped into pieces, and every piece gets a number, like a jersey number on a team.</p>
+      <p>Common words get a piece all to themselves. Weird words get chopped into bits. The word
+      <b>unbelievable</b> might become <b>un</b> + <b>believ</b> + <b>able</b>, three numbers instead
+      of one. That is how a model can handle a word it has never seen before. It builds it out of
+      spare parts.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>Byte pair encoding. Start from characters, repeatedly merge the most frequent adjacent pair,
+      stop at a target vocabulary size. GPT-2 landed around 50,257 entries, including special tokens
+      for sequence boundaries. The result is a compromise: frequent words stay whole for efficiency,
+      rare words degrade gracefully into subwords instead of failing.</p>
+      <p>Two consequences worth carrying into any technical conversation. First, token count is not
+      word count, which is why your context and your bill rarely match your intuition. Second, the
+      tokenizer draws the boundaries the model reasons over, which is the real reason character-level
+      tasks like counting letters in a word go badly. The model never saw the letters.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 2 &middot; Tokenizer playground</h4>
+    <p class="hint">Type anything. Watch where the cuts fall and how the count changes. The chips
+    below are common traps worth trying.</p>
+    <input type="text" id="tok-in" value="The Mad Hatter poured more tea." aria-label="Text to tokenize">
+    <div class="chipset" style="margin:12px 0">
+      <button data-t="pizza">pizza</button>
+      <button data-t="Alice went down the rabbit hole">a sentence from the book</button>
+      <button data-t="antidisestablishmentarianism">a monster word</button>
+      <button data-t="strawberry">strawberry</button>
+      <button data-t="unbelievable rethinking happiness">prefixes and suffixes</button>
+      <button data-t="ELI5: why 2+2=4?!">numbers and symbols</button>
+    </div>
+    <div class="tokens" id="tok-out"></div>
+    <div class="statline">
+      <span>Characters <b id="tok-chars">0</b></span>
+      <span>Words <b id="tok-words">0</b></span>
+      <span>Tokens <b id="tok-count">0</b></span>
+      <span>Tokens per word <b id="tok-ratio">0</b></span>
+    </div>
+    <p class="note">A teaching tokenizer with a small vocabulary, not GPT-2's real 50k table. The
+    behavior is faithful, the exact cuts are not.</p>
+  </div>
+
+  <div class="why">
+    <span class="tag">The Wonderland trap</span>
+    <p style="margin:0">Build a vocabulary only from Alice in Wonderland and the word <b>pizza</b> has
+    nowhere to go. A tokenizer that breaks on an unfamiliar word will not survive the internet, which
+    is the plain reason frontier models are trained on as much text as anyone can gather.</p>
+  </div>
+
+  <div class="ask">
+    <span class="tag">Questions a leader can now ask</span>
+    <ul>
+      <li><b>What is our tokens-per-word ratio</b> on our actual domain text? Code, legal citations,
+      and non-English text all run far above plain English, and that ratio drives cost and context
+      limits directly.</li>
+      <li><b>Are our product IDs, drug names, or internal codes</b> getting shredded into five tokens
+      each? That is a retrieval quality problem hiding as a formatting detail.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ STEP 3 ============ -->
+<section class="step" id="s3">
+  <div class="step-head">
+    <div class="step-num">3</div>
+    <div>
+      <p class="step-sub">Numbers into meaning</p>
+      <h2>Embeddings</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>Now every piece has a number, but <b>7</b> does not mean anything. So each piece gets a
+      position on a giant invisible map instead. Words that mean similar things end up parked near
+      each other. King and queen are neighbors. Dog lives across town.</p>
+      <p>The map is not drawn on paper. It has hundreds of directions, not two. But the idea is the
+      same as any map: close together means related.</p>
+      <p>Here is the part people get wrong. When the map is first drawn, all the positions are
+      <b>random</b>. The words are scattered nonsense. They only slide into sensible neighborhoods
+      during training, in step 8. Embeddings are not knowledge. They are where knowledge gets stored.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>Each token ID indexes into a learned embedding matrix, producing a dense vector in
+      <code>d</code> dimensions. Similarity is measured by dot product, which is large when two
+      vectors point the same way, and that single operation is the engine for everything downstream.</p>
+      <p>Initialization is random noise. The geometry is a product of gradient descent, which is why
+      "we have embeddings" and "we have a model that knows our domain" are different claims. A
+      position vector is added alongside the token vector, because attention itself is order-blind and
+      something has to encode sequence.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 3 &middot; The meaning map</h4>
+    <p class="hint">Click any two words to compare them. The score is a real dot product on the
+    coordinates you can see.</p>
+    <div class="scroll-x">
+      <svg id="emb-svg" viewBox="0 0 640 380" style="width:100%;height:auto;max-width:640px;display:block;margin:0 auto"></svg>
+    </div>
+    <div class="out" id="emb-out"><span class="dim">Click a word, then click another.</span></div>
+  </div>
+
+  <div class="why">
+    <span class="tag">Why this matters at work</span>
+    <p style="margin:0">This map is what powers search that understands synonyms, duplicate detection,
+    recommendations, and the retrieval half of any document chatbot. When someone says "we are using
+    vector search," this is the thing they are using. And when it returns something irrelevant, the
+    question is whose text shaped the map, not whether the math ran.</p>
+  </div>
+</section>
+
+<!-- ============ STEP 4 ============ -->
+<section class="step" id="s4">
+  <div class="step-head">
+    <div class="step-num">4</div>
+    <div>
+      <p class="step-sub">The breakthrough</p>
+      <h2>Attention</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>Read this: <b>I sat on the bank of the river.</b> Now this: <b>I went to the bank for money.</b>
+      Same word, two totally different things. How did you know which was which? You looked at the
+      other words.</p>
+      <p>That is attention. Every word gets to look at every other word in the sentence and decide
+      which ones matter for understanding it. River changes bank. Money changes bank.</p>
+      <p>It works like a library. Each word holds up a <b>question</b> (what am I looking for?). Every
+      word also wears a <b>label</b> (here is what I am about). The questions get matched against the
+      labels, and the best matches hand over their <b>contents</b>. Question, label, contents. In the
+      textbooks these are called query, key, and value.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>Three learned projections turn each token's embedding into a query, a key, and a value.
+      Score every query against every key by dot product, scale by the square root of the head
+      dimension, apply a causal mask so position <code>i</code> cannot see the future, then softmax
+      so each row becomes a probability distribution summing to one. The output for each token is the
+      value vector blend weighted by those probabilities.</p>
+      <p>Q, K, and V projections are the bulk of what training actually learns. This also explains
+      cost: attention compares every token against every other, so compute scales quadratically with
+      sequence length. That is the honest reason long context is expensive rather than merely
+      unsupported.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 4 &middot; Watch a sentence look at itself</h4>
+    <p class="hint">Click a row to see what that word pays attention to. Brighter means more attention.
+    Every row adds up to 1.00, which is the probability part.</p>
+    <div class="row" style="margin-bottom:14px">
+      <span style="font-size:14px;font-weight:600">Causal mask</span>
+      <div class="chipset">
+        <button id="mask-off" aria-pressed="true">Off, see everything</button>
+        <button id="mask-on" aria-pressed="false">On, no peeking ahead</button>
+      </div>
+    </div>
+    <div class="scroll-x"><table class="heat" id="att-table"></table></div>
+    <div id="att-detail" style="margin-top:18px"></div>
+  </div>
+
+  <div class="why">
+    <span class="tag">Why this matters at work</span>
+    <p style="margin:0">The causal mask is why a model writes left to right and cannot revise what it
+    already said. It is also why prompt order changes answers: what the model can attend to at the
+    moment it chooses a word is the whole of what it knows right then.</p>
+  </div>
+</section>
+
+<!-- ============ STEP 5 ============ -->
+<section class="step" id="s5">
+  <div class="step-head">
+    <div class="step-num">5</div>
+    <div>
+      <p class="step-sub">Do it again, and again</p>
+      <h2>Multi-head attention</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>One pass of attention catches one kind of relationship. So the model does it many times at
+      once, and each copy looks for something different. One head watches who is doing the action.
+      Another watches what is being done to. Another just tracks grammar glue like <i>the</i> and
+      <i>of</i>.</p>
+      <p>It is a group of specialists reading the same sentence. GPT-2 uses twelve of them in every
+      layer. They all report back, and their answers get combined.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>The embedding dimension is split across heads rather than duplicated. GPT-2 small runs 12
+      heads over 768 dimensions, giving each head 64 dimensions to work in. Each head learns its own
+      Q, K, V projections, attends independently, and the outputs are concatenated and passed through
+      an output projection.</p>
+      <p>Heads do specialize observably, and interpretability research names them: induction heads,
+      previous-token heads, positional heads. Useful framing for a build conversation: heads give you
+      parallel relationship types, layers give you composition depth. Twelve heads in one layer is not
+      the same capability as twelve layers.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 5 &middot; Three heads, three opinions</h4>
+    <p class="hint">Same sentence, same math, different learned lenses. Switch heads and watch the
+    pattern move.</p>
+    <div class="chipset" id="head-pick" style="margin-bottom:6px"></div>
+    <p id="head-desc" style="font-size:14px;color:var(--ink-soft);margin:10px 0 14px"></p>
+    <div class="scroll-x"><table class="heat" id="mh-table"></table></div>
+  </div>
+</section>
+
+<!-- ============ STEP 6 ============ -->
+<section class="step" id="s6">
+  <div class="step-head">
+    <div class="step-num">6</div>
+    <div>
+      <p class="step-sub">Assembling the machine</p>
+      <h2>The transformer block</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>Now stack it. One <b>block</b> is: attention (who should I look at?), then a little thinking
+      network (now what do I make of that?), with a tidying step before each so the numbers do not
+      drift off into nonsense.</p>
+      <p>Then you copy that block twelve times, and the sentence travels through all twelve. Each pass
+      understands a bit more. Early blocks notice spelling and grammar. Later blocks notice who is
+      lying to whom.</p>
+      <p>Four numbers describe any model: how many word pieces it knows, how much it can hold in mind
+      at once, how many specialists per block, and how many blocks. Slide them below and watch the
+      model get bigger.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>Pre-norm block: layer norm, multi-head attention, residual add, layer norm, feed-forward
+      (expand to 4d, nonlinearity, project back to d), residual add. Layer norm keeps activation
+      statistics stable across depth, residuals keep gradients alive, and the feed-forward layer is
+      where most of the parameters and arguably most of the stored factual knowledge sit.</p>
+      <p>The parameter estimate below is the standard approximation:
+      <code>vocab &times; d + context &times; d + layers &times; 12d&sup2;</code>. Plug in GPT-2 small's
+      spec and you land at roughly 124M, which is the published number. Being able to read a model
+      card and reconstruct its size is a small skill that pays off constantly in vendor conversations.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 6 &middot; Spec builder</h4>
+    <p class="hint">Build a model on paper. The parameter count updates live.</p>
+    <div class="controls">
+      <div class="ctl">
+        <label for="sp-vocab">Vocabulary <span class="val" id="v-vocab"></span></label>
+        <input type="range" id="sp-vocab" min="1000" max="128000" step="1000" value="50257">
+      </div>
+      <div class="ctl">
+        <label for="sp-ctx">Context window <span class="val" id="v-ctx"></span></label>
+        <input type="range" id="sp-ctx" min="128" max="8192" step="128" value="1024">
+      </div>
+      <div class="ctl">
+        <label for="sp-dim">Width, d <span class="val" id="v-dim"></span></label>
+        <input type="range" id="sp-dim" min="64" max="2048" step="64" value="768">
+      </div>
+      <div class="ctl">
+        <label for="sp-heads">Heads <span class="val" id="v-heads"></span></label>
+        <input type="range" id="sp-heads" min="1" max="32" step="1" value="12">
+      </div>
+      <div class="ctl">
+        <label for="sp-layers">Layers <span class="val" id="v-layers"></span></label>
+        <input type="range" id="sp-layers" min="1" max="48" step="1" value="12">
+      </div>
+    </div>
+    <div class="out" id="spec-out"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost small" data-preset="tiny">Tiny teaching model</button>
+      <button class="btn ghost small" data-preset="small">GPT-2 small</button>
+      <button class="btn ghost small" data-preset="medium">GPT-2 medium</button>
+      <button class="btn ghost small" data-preset="large">GPT-2 large</button>
+    </div>
+  </div>
+
+  <div class="why">
+    <span class="tag">Where the context error comes from</span>
+    <p style="margin:0">That "your message is too long" error is this spec talking. The context window
+    is a fixed structural choice, baked in at build time, not a setting someone forgot to raise. When
+    a prompt exceeds it, something has to be dropped, summarized, or chunked, and whoever designs that
+    choice is making a product decision, not a technical one.</p>
+  </div>
+</section>
+
+<!-- ============ STEP 7 ============ -->
+<section class="step" id="s7">
+  <div class="step-head">
+    <div class="step-num">7</div>
+    <div>
+      <p class="step-sub">Where hallucination lives</p>
+      <h2>Generating text</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>The model does not write a sentence. It writes <b>one word</b>. Then it reads everything
+      including that new word, and writes one more. Over and over. That loop is why it sometimes
+      wanders off: it is always just picking the next word.</p>
+      <p>And picking is not choosing the best one. Picture a dartboard. "Alice fell down the ___" and
+      the board is divided up: a huge slice for <b>hole</b>, a smaller one for <b>stairs</b>, a sliver
+      for <b>well</b>. The model throws a dart. Usually it hits the big slice. Sometimes it does not.</p>
+      <p>Three knobs change the board. <b>Temperature</b> makes the slices more equal (more surprising)
+      or more lopsided (more predictable). <b>Top-k</b> throws out all but the k biggest slices.
+      <b>Top-p</b> keeps only the slices that add up to p. Try all three.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>Autoregressive decoding. The final hidden state is projected to vocabulary logits, softmax
+      turns them into a distribution, and a sampling strategy picks one token, which is appended and
+      fed back. Temperature divides the logits before softmax, so <code>T&lt;1</code> sharpens and
+      <code>T&gt;1</code> flattens. Top-k truncates to the k highest, top-p (nucleus) truncates to the
+      smallest set whose cumulative mass reaches p, then renormalizes.</p>
+      <p>The honest framing of hallucination: the model is not retrieving and occasionally failing, it
+      is sampling from a distribution every single time, and a confident factual claim and a fabricated
+      one come out of the identical mechanism. Lowering temperature reduces variance, it does not add
+      grounding. Grounding comes from retrieval, tools, and verification outside the sampler.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 7 &middot; The dartboard</h4>
+    <p class="hint">Prompt: <b>Alice fell down the ___</b>. Adjust the knobs, watch the board change,
+    then throw.</p>
+    <div class="controls" style="margin-bottom:18px">
+      <div class="ctl">
+        <label for="t-temp">Temperature <span class="val" id="v-temp"></span></label>
+        <input type="range" id="t-temp" min="0.1" max="2" step="0.1" value="1">
+      </div>
+      <div class="ctl">
+        <label for="t-k">Top-k <span class="val" id="v-k"></span></label>
+        <input type="range" id="t-k" min="1" max="6" step="1" value="6">
+      </div>
+      <div class="ctl">
+        <label for="t-p">Top-p <span class="val" id="v-p"></span></label>
+        <input type="range" id="t-p" min="0.1" max="1" step="0.05" value="1">
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,210px) 1fr;gap:24px;align-items:center" id="dart-grid">
+      <svg id="dart-svg" viewBox="0 0 200 200" style="width:100%;height:auto"></svg>
+      <div class="bars" id="dart-bars"></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="dart-throw">Throw the dart</button>
+      <button class="btn ghost small" id="dart-reset">Reset the sentence</button>
+    </div>
+    <div class="out" id="dart-out"><span class="dim">Alice fell down the</span> <span class="hi">___</span></div>
+    <p class="note">Illustrative probabilities, chosen to make the behavior visible. The sampling math
+    on top of them is the real thing.</p>
+  </div>
+
+  <div class="ask">
+    <span class="tag">Questions a leader can now ask</span>
+    <ul>
+      <li><b>What temperature is our production app running at,</b> and did anyone choose it on
+      purpose? A support bot and a brainstorming tool should not share a setting.</li>
+      <li><b>Where is the verification step?</b> If the answer is "we lowered the temperature," the
+      answer is that there is no verification step.</li>
+      <li><b>Are we evaluating on sampled output or greedy output?</b> Evaluating one and shipping the
+      other is a common and quiet source of surprise.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ STEP 8 ============ -->
+<section class="step" id="s8">
+  <div class="step-head">
+    <div class="step-num">8</div>
+    <div>
+      <p class="step-sub">Making it actually work</p>
+      <h2>Training, fine-tuning, instruction tuning</h2>
+    </div>
+  </div>
+
+  <div class="dual">
+    <div class="kid">
+      <span class="tag">Simply</span>
+      <p>Everything so far was building the machine. Nothing in it knows anything yet. Training is
+      how it learns.</p>
+      <p>It works like flashcards. Show the model a real sentence with the last word covered. Let it
+      guess. Compare the guess to the truth. The gap is called <b>loss</b>. Then nudge every number
+      inside the model a tiny bit in the direction that would have made the guess better. Do that
+      millions of times.</p>
+      <p>Then come the top-ups. <b>Fine-tuning</b> is extra lessons on your own material, like handing
+      it a Sherlock Holmes book after it learned from Alice. <b>Instruction tuning</b> is teaching it
+      to be helpful when asked, instead of just continuing your sentence.</p>
+    </div>
+    <div class="pro">
+      <span class="tag">In depth</span>
+      <p>The loop: forward pass, cross-entropy loss against the true next token, backpropagate,
+      optimizer step, repeat. Pretraining buys general language competence. Fine-tuning on a narrower
+      corpus shifts the distribution toward a domain, at the cost of some generality, which is why
+      catastrophic forgetting is a real consideration rather than a theoretical one.</p>
+      <p>Instruction tuning is the step that turns a text continuer into an assistant. Trained on
+      instruction and response pairs, it is the difference between a model that answers "what is the
+      capital of France" and one that writes three more exam questions after it. Worth saying plainly
+      in any roadmap discussion: most teams who think they need fine-tuning need retrieval, better
+      prompts, or evaluation first, and fine-tuning is the expensive answer to a narrow question
+      about style, format, or a genuinely private vocabulary.</p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 8 &middot; Watch the loss fall</h4>
+    <p class="hint">Press train and watch what the model produces at each stage.</p>
+    <div class="row">
+      <button class="btn" id="train-go">Train</button>
+      <button class="btn ghost small" id="train-reset">Reset</button>
+    </div>
+    <div class="scroll-x" style="margin-top:16px">
+      <svg id="loss-svg" viewBox="0 0 620 220" style="width:100%;height:auto;max-width:620px"></svg>
+    </div>
+    <div class="out" id="train-out"><span class="dim">Untrained. Press train.</span></div>
+  </div>
+
+  <div class="lab">
+    <h4>Lab 8b &middot; Same model, three stages</h4>
+    <p class="hint">One prompt, three versions of the same model. This is the clearest picture of
+    what each tuning stage actually buys.</p>
+    <div class="chipset" id="stage-pick" style="margin-bottom:12px"></div>
+    <div class="out" id="stage-out"></div>
+  </div>
+
+  <div class="ask">
+    <span class="tag">Two questions from the live session worth keeping</span>
+    <ul>
+      <li><b>Open weight or closed?</b> Open weights buy control and the ability to make the model
+      yours. They also buy an obligation: you now maintain it, and you provision real hardware for
+      both inference and training, not a free notebook GPU. The answer depends on whether that
+      obligation is one your team wants.</li>
+      <li><b>What is quantization?</b> Shrinking the numbers inside the model so it fits in less
+      memory and runs on smaller hardware. You trade away some quality. In most practical cases the
+      trade is worth it, which is why it is everywhere.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section class="step" id="quiz">
+  <div class="step-head">
+    <div class="step-num">&#10003;</div>
+    <div>
+      <p class="step-sub">Check yourself</p>
+      <h2>Eight steps, six questions</h2>
+    </div>
+  </div>
+  <div id="quiz-box"></div>
+  <div class="score" id="quiz-score">Answered 0 of 6.</div>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="step" id="gloss">
+  <div class="step-head">
+    <div class="step-num">&#9733;</div>
+    <div>
+      <p class="step-sub">Say it out loud</p>
+      <h2>The words, in one line each</h2>
+    </div>
+  </div>
+  <div class="gloss">
+    <div class="gterm"><b>Token</b><span>A chunk of text with a number attached. Sometimes a word, often a piece of one.</span></div>
+    <div class="gterm"><b>Embedding</b><span>A word's address on a map of meaning. Learned, not given.</span></div>
+    <div class="gterm"><b>Dot product</b><span>Multiply two addresses together and add it up. Big answer means close together.</span></div>
+    <div class="gterm"><b>Query, key, value</b><span>The question a word asks, the label it wears, and the contents it hands over.</span></div>
+    <div class="gterm"><b>Softmax</b><span>Turns any set of scores into percentages that add to 100.</span></div>
+    <div class="gterm"><b>Causal mask</b><span>The blindfold that stops a word from seeing what comes after it.</span></div>
+    <div class="gterm"><b>Head</b><span>One specialist reading for one kind of relationship.</span></div>
+    <div class="gterm"><b>Layer or block</b><span>One full round of attention plus thinking. Stack them for depth.</span></div>
+    <div class="gterm"><b>Context window</b><span>How much the model can hold in mind at once. Fixed when it was built.</span></div>
+    <div class="gterm"><b>Autoregressive</b><span>Write one word, read everything again, write one more.</span></div>
+    <div class="gterm"><b>Temperature</b><span>How willing the model is to pick a less likely word.</span></div>
+    <div class="gterm"><b>Loss</b><span>The size of the gap between the guess and the truth.</span></div>
+    <div class="gterm"><b>Fine-tuning</b><span>Extra lessons on your own material, after general training.</span></div>
+    <div class="gterm"><b>Instruction tuning</b><span>Teaching the model to answer a request instead of continuing a sentence.</span></div>
+    <div class="gterm"><b>Quantization</b><span>Shrinking the numbers so the model fits on smaller hardware. Costs some quality.</span></div>
+    <div class="gterm"><b>Parameters</b><span>The numbers the model learned. The count is a size, not a skill.</span></div>
+  </div>
+
+  <h3>Keep going</h3>
+  <p>The fastest next move is to run the real thing: open a notebook, tokenize a text you care about,
+  print the shapes, and change one number at a time. Every step on this page is maybe fifteen lines
+  of code. If something breaks, ask the notebook's own assistant to explain the error rather than
+  leaving to search for it. Staying in one window is most of what keeps momentum.</p>
+  <p>Three honest-sized experiments, in order of payoff:</p>
+  <ol>
+    <li>Tokenize your own domain text and measure the tokens-per-word ratio. You will learn something
+    about your costs in ten minutes.</li>
+    <li>Take one prompt and run it at temperature 0.2 and 1.2, ten times each. Look at the spread.</li>
+    <li>Print an attention heatmap for a sentence with a genuine ambiguity in it. Seeing the model
+    resolve it is the moment the whole thing stops feeling like magic.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 8px"><b style="color:#fff">Build a Language Model: The Wonderland Edition</b></p>
+    <p style="margin:0">An interactive module built from a live workshop transcript. The widgets run
+    real arithmetic on small, deliberately readable examples, so you can follow every number. Vocabulary
+    sizes, probabilities, and training outputs are illustrative stand-ins for a full model, chosen so the
+    behavior shows clearly on one screen.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ MODE SWITCH ============ */
+var mk=document.getElementById("m-kid"), mp=document.getElementById("m-pro");
+function setMode(m){
+  document.body.className="mode-"+m;
+  mk.setAttribute("aria-pressed", m==="kid");
+  mp.setAttribute("aria-pressed", m==="pro");
+}
+mk.onclick=function(){setMode("kid")};
+mp.onclick=function(){setMode("pro")};
+
+/* ============ NAV + PROGRESS ============ */
+var links=[].slice.call(document.querySelectorAll("nav.steps a"));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute("href"))});
+var prog=document.getElementById("prog");
+function onScroll(){
+  var h=document.documentElement;
+  var pct=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+  prog.style.width=Math.min(100,Math.max(0,pct*100))+"%";
+  var best=0;
+  for(var i=0;i<secs.length;i++){
+    if(secs[i] && secs[i].getBoundingClientRect().top<180) best=i;
+  }
+  links.forEach(function(a,i){a.classList.toggle("active",i===best)});
+}
+window.addEventListener("scroll",onScroll,{passive:true});
+onScroll();
+
+/* ============ STEP 1: BIGRAM PARROT ============ */
+var corpus=("alice was beginning to get very tired of sitting by her sister on the bank "+
+"and of having nothing to do so she was considering in her own mind whether the pleasure "+
+"of making a daisy chain would be worth the trouble of getting up and picking the daisies "+
+"when suddenly a white rabbit with pink eyes ran close by her there was nothing so very "+
+"remarkable in that nor did alice think it so very much out of the way to hear the rabbit "+
+"say to itself oh dear oh dear i shall be late but when the rabbit actually took a watch "+
+"out of its waistcoat pocket alice started to her feet the queen turned crimson with fury "+
+"and after glaring at her for a moment the queen began off with her head the mad hatter "+
+"poured more tea and the queen said nothing at all alice thought the whole thing very "+
+"curious indeed").split(/\s+/);
+
+var bigrams={};
+for(var i=0;i<corpus.length-1;i++){
+  var w=corpus[i];
+  if(!bigrams[w]) bigrams[w]=[];
+  bigrams[w].push(corpus[i+1]);
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+document.getElementById("dumb-go").onclick=function(){
+  var w="alice", out=["alice"];
+  for(var n=0;n<13;n++){
+    var nx=bigrams[w];
+    if(!nx) break;
+    w=pick(nx);
+    out.push(w);
+  }
+  document.getElementById("dumb-out").innerHTML=
+    "<span class='hi'>"+out.join(" ")+"</span><br><span class='dim'>Reads like English. Means nothing. "+
+    "Each word was chosen looking only at the one before it.</span>";
+};
+document.getElementById("dumb-show").onclick=function(){
+  var box=document.getElementById("dumb-table");
+  if(box.style.display==="block"){box.style.display="none";this.textContent="Show the lookup table";return}
+  this.textContent="Hide the lookup table";
+  var keys=["alice","the","queen","very","rabbit"], h="";
+  keys.forEach(function(k){
+    var uniq=[];
+    (bigrams[k]||[]).forEach(function(x){if(uniq.indexOf(x)<0)uniq.push(x)});
+    h+="<div><span class='hi'>after \""+k+"\"</span> <span class='dim'>&rarr;</span> "+uniq.join(", ")+"</div>";
+  });
+  box.innerHTML=h+"<div class='dim' style='margin-top:10px'>That is the entire model. A dictionary of neighbors.</div>";
+  box.style.display="block";
+};
+
+/* ============ STEP 2: TOKENIZER ============ */
+var WHOLE=("the and of to a in it is was that she her had but for with you at on all this as so were "+
+"down little one know like went would could not no when what who why how very much out up then him his "+
+"them they there here from your they're alice rabbit queen hatter tea mad time thought said say think "+
+"again hole stairs well wall garden door key cake white heart book word page water fire tree door").split(" ");
+var PIECES=("ing ed ly tion ness ment able ous ist ism ive ful less er est un re pre dis anti over under "+
+"wonder land straw berry happy think believ establish arian pi zz za ch th sh qu st tr gh ck ar or en in "+
+"on an at es se te ra ro ri li la lo ni ne ma me mi co ca ta ti to").split(" ");
+PIECES.sort(function(a,b){return b.length-a.length});
+
+var PALETTE=["#6B3FA0","#0E7C7B","#C0455F","#D99A2B","#3C6E9B","#8A5A2B","#4C8C4A","#9B3FA0"];
+function tokId(s){
+  var h=5381;
+  for(var i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0;
+  return h%50257;
+}
+function tokenize(text){
+  var out=[];
+  var units=text.match(/\s+|[A-Za-z']+|[0-9]+|[^\sA-Za-z0-9']/g)||[];
+  units.forEach(function(u){
+    if(/^\s+$/.test(u)) return;
+    if(/^[0-9]+$/.test(u)){
+      // digits often split
+      for(var d=0;d<u.length;d+=2) out.push(u.substr(d,2));
+      return;
+    }
+    if(!/^[A-Za-z']+$/.test(u)){ out.push(u); return; }
+    var low=u.toLowerCase();
+    if(WHOLE.indexOf(low)>=0){ out.push(u); return; }
+    // greedy longest-match subwords
+    var rest=u, guard=0;
+    while(rest.length && guard++<40){
+      var hit=null, lowRest=rest.toLowerCase();
+      for(var p=0;p<PIECES.length;p++){
+        if(PIECES[p].length<=rest.length && lowRest.indexOf(PIECES[p])===0){ hit=PIECES[p]; break; }
+      }
+      if(hit){ out.push(rest.slice(0,hit.length)); rest=rest.slice(hit.length); }
+      else { out.push(rest[0]); rest=rest.slice(1); }
+    }
+  });
+  return out;
+}
+function renderTokens(){
+  var text=document.getElementById("tok-in").value;
+  var toks=tokenize(text);
+  var box=document.getElementById("tok-out");
+  box.innerHTML="";
+  toks.forEach(function(t,i){
+    var c=PALETTE[i%PALETTE.length];
+    var el=document.createElement("span");
+    el.className="tok";
+    el.style.background=c+"1F";
+    el.style.borderColor=c+"55";
+    el.style.color=c;
+    el.innerHTML=t.replace(/</g,"&lt;")+"<small>"+tokId(t.toLowerCase())+"</small>";
+    box.appendChild(el);
+  });
+  var words=(text.trim().match(/[A-Za-z0-9']+/g)||[]).length;
+  document.getElementById("tok-chars").textContent=text.length;
+  document.getElementById("tok-words").textContent=words;
+  document.getElementById("tok-count").textContent=toks.length;
+  document.getElementById("tok-ratio").textContent=words?(toks.length/words).toFixed(2):"0";
+}
+document.getElementById("tok-in").addEventListener("input",renderTokens);
+[].slice.call(document.querySelectorAll(".chipset [data-t]")).forEach(function(b){
+  b.onclick=function(){
+    document.getElementById("tok-in").value=b.getAttribute("data-t");
+    renderTokens();
+  };
+});
+renderTokens();
+
+/* ============ STEP 3: EMBEDDING MAP ============ */
+var WORDS=[
+  {w:"king",    x:120,y:80 },{w:"queen",   x:158,y:62 },{w:"crown",   x:132,y:126},
+  {w:"palace",  x:196,y:112},{w:"dog",     x:470,y:250},{w:"cat",     x:508,y:226},
+  {w:"puppy",   x:452,y:296},{w:"tea",     x:300,y:200},{w:"cup",     x:336,y:232},
+  {w:"hatter",  x:258,y:158},{w:"rabbit",  x:420,y:170},{w:"clock",   x:366,y:118},
+  {w:"garden",  x:214,y:296},{w:"rose",    x:252,y:326}
+];
+var sel=[];
+function drawEmb(){
+  var svg=document.getElementById("emb-svg");
+  var s='<rect x="0" y="0" width="640" height="380" rx="10" fill="#FBF7F0"/>';
+  for(var g=40;g<640;g+=80) s+='<line x1="'+g+'" y1="20" x2="'+g+'" y2="360" stroke="#E7DECF" stroke-width="1"/>';
+  for(var g2=40;g2<380;g2+=80) s+='<line x1="20" y1="'+g2+'" x2="620" y2="'+g2+'" stroke="#E7DECF" stroke-width="1"/>';
+  s+='<text x="26" y="372" font-size="11" fill="#8C7FA0" font-family="monospace">dimension 1 &rarr;</text>';
+  s+='<text x="26" y="34" font-size="11" fill="#8C7FA0" font-family="monospace">&uarr; dimension 2</text>';
+  if(sel.length===2){
+    var a=WORDS[sel[0]], b=WORDS[sel[1]];
+    s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#D99A2B" stroke-width="2.5" stroke-dasharray="5 4"/>';
+  }
+  WORDS.forEach(function(o,i){
+    var on=sel.indexOf(i)>=0;
+    s+='<g class="embnode" data-i="'+i+'" style="cursor:pointer">';
+    s+='<circle cx="'+o.x+'" cy="'+o.y+'" r="'+(on?9:6)+'" fill="'+(on?"#D99A2B":"#6B3FA0")+'" opacity="'+(on?1:.85)+'"/>';
+    s+='<text x="'+(o.x+12)+'" y="'+(o.y+5)+'" font-size="14" font-family="monospace" fill="'+(on?"#8A5A00":"#241B2F")+'" font-weight="'+(on?700:400)+'">'+o.w+'</text>';
+    s+='</g>';
+  });
+  svg.innerHTML=s;
+  [].slice.call(svg.querySelectorAll(".embnode")).forEach(function(g){
+    g.addEventListener("click",function(){
+      var i=+g.getAttribute("data-i");
+      var at=sel.indexOf(i);
+      if(at>=0) sel.splice(at,1);
+      else { sel.push(i); if(sel.length>2) sel.shift(); }
+      drawEmb(); reportEmb();
+    });
+  });
+}
+function reportEmb(){
+  var out=document.getElementById("emb-out");
+  if(sel.length<2){
+    out.innerHTML="<span class='dim'>"+(sel.length?"One picked. Click another.":"Click a word, then click another.")+"</span>";
+    return;
+  }
+  var a=WORDS[sel[0]], b=WORDS[sel[1]];
+  // normalize coords to roughly -1..1 so the numbers read nicely
+  function v(o){return [ (o.x-320)/320, (190-o.y)/190 ];}
+  var va=v(a), vb=v(b);
+  var dot=va[0]*vb[0]+va[1]*vb[1];
+  var ma=Math.sqrt(va[0]*va[0]+va[1]*va[1]), mb=Math.sqrt(vb[0]*vb[0]+vb[1]*vb[1]);
+  var cos=dot/((ma*mb)||1);
+  var dist=Math.sqrt(Math.pow(a.x-b.x,2)+Math.pow(a.y-b.y,2));
+  var verdict = dist<90 ? "<span class='good'>Close neighbors. The model treats these as related.</span>"
+             : dist<200 ? "<span class='hi'>Loosely related. Same part of town, different street.</span>"
+             : "<span class='dim'>Far apart. Different meaning entirely.</span>";
+  out.innerHTML=
+    "<div><span class='hi'>"+a.w+"</span> = ["+va[0].toFixed(2)+", "+va[1].toFixed(2)+"]</div>"+
+    "<div><span class='hi'>"+b.w+"</span> = ["+vb[0].toFixed(2)+", "+vb[1].toFixed(2)+"]</div>"+
+    "<div style='margin-top:8px'>dot product = ("+va[0].toFixed(2)+"&times;"+vb[0].toFixed(2)+") + ("+
+      va[1].toFixed(2)+"&times;"+vb[1].toFixed(2)+") = <span class='hi'>"+dot.toFixed(3)+"</span></div>"+
+    "<div>cosine similarity = <span class='hi'>"+cos.toFixed(3)+"</span></div>"+
+    "<div style='margin-top:8px'>"+verdict+"</div>";
+}
+drawEmb();
+
+/* ============ STEP 4 + 5: ATTENTION ============ */
+var SENT=["the","mad","hatter","poured","more","tea"];
+// handcrafted 4-dim embeddings: [grammar-glue, character, action, object]
+var EMB=[
+  [0.95,0.05,0.05,0.05], // the
+  [0.10,0.90,0.05,0.15], // mad
+  [0.10,0.95,0.05,0.25], // hatter
+  [0.05,0.10,0.95,0.20], // poured
+  [0.55,0.10,0.25,0.25], // more
+  [0.10,0.15,0.20,0.95]  // tea
+];
+// three "heads": each weights the dimensions differently
+var HEADS=[
+  {name:"Head 1", note:"Tuned toward characters. Mad and Hatter lock onto each other, because in this book they always travel together.", w:[0.2,1.6,0.4,0.4]},
+  {name:"Head 2", note:"Tuned toward actions and objects. Poured reaches for tea, because that is what gets poured.", w:[0.2,0.3,1.5,1.5]},
+  {name:"Head 3", note:"Tuned toward grammar glue. The and more attach to whatever they modify. Unglamorous, and the sentence falls apart without it.", w:[1.7,0.4,0.3,0.6]}
+];
+function softmax(a){
+  var mx=Math.max.apply(null,a), ex=a.map(function(v){return Math.exp(v-mx)});
+  var s=ex.reduce(function(p,c){return p+c},0);
+  return ex.map(function(v){return v/s});
+}
+function attention(headW, masked){
+  var rows=[];
+  for(var i=0;i<SENT.length;i++){
+    var scores=[];
+    for(var j=0;j<SENT.length;j++){
+      var d=0;
+      for(var k=0;k<4;k++) d += EMB[i][k]*EMB[j][k]*headW[k];
+      scores.push(d*3.1); // temperature-ish scale so the softmax has visible contrast
+    }
+    if(masked){ for(var m=i+1;m<SENT.length;m++) scores[m]=-1e9; }
+    rows.push(softmax(scores));
+  }
+  return rows;
+}
+function heatColor(v){
+  // v 0..1 -> plum ramp
+  var t=Math.pow(v,0.7);
+  var r=Math.round(251+(75-251)*t), g=Math.round(247+(42-247)*t), b=Math.round(240+(117-240)*t);
+  return "rgb("+r+","+g+","+b+")";
+}
+function renderHeat(tableId, rows, selRow){
+  var t=document.getElementById(tableId);
+  var h="<tr><th></th>";
+  SENT.forEach(function(w){h+="<th>"+w+"</th>"});
+  h+="</tr>";
+  rows.forEach(function(r,i){
+    h+="<tr data-r='"+i+"' class='"+(selRow===i?"sel":"")+"' style='cursor:pointer'><th class='rowh'>"+SENT[i]+"</th>";
+    r.forEach(function(v){
+      var dark=v>0.34;
+      h+="<td style='background:"+heatColor(v)+";color:"+(dark?"#fff":"#6B5B7A")+"'>"+(v<0.005?"&middot;":v.toFixed(2))+"</td>";
+    });
+    h+="</tr>";
+  });
+  t.innerHTML=h;
+  return t;
+}
+var maskOn=false, selRow=1;
+function drawAtt(){
+  var rows=attention([0.6,1.0,0.9,0.9], maskOn);
+  var t=renderHeat("att-table",rows,selRow);
+  [].slice.call(t.querySelectorAll("tr[data-r]")).forEach(function(tr){
+    tr.onclick=function(){ selRow=+tr.getAttribute("data-r"); drawAtt(); };
+  });
+  var r=rows[selRow], order=r.map(function(v,i){return {v:v,i:i}}).sort(function(a,b){return b.v-a.v});
+  var h="<p style='font-size:15px;margin:0 0 10px'><b>&ldquo;"+SENT[selRow]+
+    "&rdquo;</b> spreads its attention like this:</p><div class='bars'>";
+  order.forEach(function(o){
+    h+="<div class='bar'><span class='name'>"+SENT[o.i]+"</span>"+
+       "<span class='track'><i class='fill' style='width:"+(o.v*100).toFixed(1)+"%;display:block'></i></span>"+
+       "<span class='num'>"+o.v.toFixed(2)+"</span></div>";
+  });
+  h+="</div><p style='font-size:14px;color:var(--ink-soft);margin:12px 0 0'>Top match: <b>"+
+     SENT[order[0].i]+"</b>. These weights add to "+
+     r.reduce(function(p,c){return p+c},0).toFixed(2)+", which is what softmax guarantees."+
+     (maskOn?" With the mask on, everything to the right is zero. The word cannot see its own future.":"")+
+     "</p>";
+  document.getElementById("att-detail").innerHTML=h;
+}
+document.getElementById("mask-off").onclick=function(){
+  maskOn=false;
+  this.setAttribute("aria-pressed","true");
+  document.getElementById("mask-on").setAttribute("aria-pressed","false");
+  drawAtt();
+};
+document.getElementById("mask-on").onclick=function(){
+  maskOn=true;
+  this.setAttribute("aria-pressed","true");
+  document.getElementById("mask-off").setAttribute("aria-pressed","false");
+  drawAtt();
+};
+drawAtt();
+
+var curHead=0;
+function drawHeads(){
+  var pick=document.getElementById("head-pick");
+  pick.innerHTML="";
+  HEADS.forEach(function(hd,i){
+    var b=document.createElement("button");
+    b.textContent=hd.name;
+    b.setAttribute("aria-pressed", i===curHead);
+    b.onclick=function(){curHead=i;drawHeads()};
+    pick.appendChild(b);
+  });
+  document.getElementById("head-desc").textContent=HEADS[curHead].note;
+  renderHeat("mh-table", attention(HEADS[curHead].w,false), -1);
+}
+drawHeads();
+
+/* ============ STEP 6: SPEC BUILDER ============ */
+var SP={vocab:"sp-vocab",ctx:"sp-ctx",dim:"sp-dim",heads:"sp-heads",layers:"sp-layers"};
+function fmt(n){
+  if(n>=1e9) return (n/1e9).toFixed(2)+" billion";
+  if(n>=1e6) return (n/1e6).toFixed(1)+" million";
+  if(n>=1e3) return (n/1e3).toFixed(1)+" thousand";
+  return String(n);
+}
+var vocabExact=50257; // presets can name an exact vocab the slider's steps cannot reach
+function drawSpec(){
+  var vocab=vocabExact!=null?vocabExact:+document.getElementById(SP.vocab).value,
+      ctx=+document.getElementById(SP.ctx).value,
+      dim=+document.getElementById(SP.dim).value,
+      heads=+document.getElementById(SP.heads).value,
+      layers=+document.getElementById(SP.layers).value;
+  document.getElementById("v-vocab").textContent=vocab.toLocaleString();
+  document.getElementById("v-ctx").textContent=ctx.toLocaleString()+" tokens";
+  document.getElementById("v-dim").textContent=dim;
+  document.getElementById("v-heads").textContent=heads;
+  document.getElementById("v-layers").textContent=layers;
+  var perHead=dim/heads;
+  var emb=vocab*dim, pos=ctx*dim, blocks=layers*12*dim*dim;
+  var total=emb+pos+blocks;
+  var divides = Number.isInteger(perHead);
+  var cmp = total<5e6?"smaller than the teaching model in a tutorial notebook"
+          : total<2e8?"in GPT-2's neighborhood"
+          : total<2e9?"a serious small model, trainable by a well-funded team"
+          : "the scale where training costs real money and real electricity";
+  document.getElementById("spec-out").innerHTML=
+    "<div><span class='dim'>token embeddings</span> "+vocab.toLocaleString()+" &times; "+dim+" = <span class='hi'>"+fmt(emb)+"</span></div>"+
+    "<div><span class='dim'>position embeddings</span> "+ctx.toLocaleString()+" &times; "+dim+" = <span class='hi'>"+fmt(pos)+"</span></div>"+
+    "<div><span class='dim'>"+layers+" blocks</span> &times; 12 &times; "+dim+"&sup2; = <span class='hi'>"+fmt(blocks)+"</span></div>"+
+    "<div style='margin-top:10px;font-size:17px'><span class='dim'>total parameters &asymp;</span> <span class='good'>"+fmt(total)+"</span></div>"+
+    "<div style='margin-top:8px'><span class='dim'>each head works in</span> "+(divides?perHead+" dimensions":"<span style='color:#FF9DA8'>"+perHead.toFixed(1)+" dimensions, which does not divide evenly. Real builds keep d divisible by the head count.</span>")+"</div>"+
+    "<div class='dim' style='margin-top:6px'>Roughly "+cmp+".</div>";
+}
+Object.keys(SP).forEach(function(k){
+  document.getElementById(SP[k]).addEventListener("input",function(){
+    if(k==="vocab") vocabExact=null; // the user is driving now
+    drawSpec();
+  });
+});
+var PRESETS={
+  tiny:{vocab:5000,ctx:128,dim:128,heads:4,layers:4},
+  small:{vocab:50257,ctx:1024,dim:768,heads:12,layers:12},
+  medium:{vocab:50257,ctx:1024,dim:1024,heads:16,layers:24},
+  large:{vocab:50257,ctx:1024,dim:1280,heads:20,layers:36}
+};
+[].slice.call(document.querySelectorAll("[data-preset]")).forEach(function(b){
+  b.onclick=function(){
+    var p=PRESETS[b.getAttribute("data-preset")];
+    vocabExact=p.vocab;
+    document.getElementById(SP.vocab).value=p.vocab;
+    document.getElementById(SP.ctx).value=p.ctx;
+    document.getElementById(SP.dim).value=p.dim;
+    document.getElementById(SP.heads).value=p.heads;
+    document.getElementById(SP.layers).value=p.layers;
+    drawSpec();
+  };
+});
+drawSpec();
+
+/* ============ STEP 7: DARTBOARD ============ */
+var BASE=[
+  {w:"hole",   p:0.52},
+  {w:"stairs", p:0.21},
+  {w:"well",   p:0.13},
+  {w:"tree",   p:0.07},
+  {w:"wall",   p:0.05},
+  {w:"pancake",p:0.02}
+];
+var DCOLORS=["#6B3FA0","#0E7C7B","#D99A2B","#C0455F","#3C6E9B","#8A5A2B"];
+var sentence=[];
+function dist(){
+  var T=+document.getElementById("t-temp").value,
+      K=+document.getElementById("t-k").value,
+      P=+document.getElementById("t-p").value;
+  document.getElementById("v-temp").textContent=T.toFixed(1);
+  document.getElementById("v-k").textContent=K;
+  document.getElementById("v-p").textContent=P.toFixed(2);
+  // temperature on log-probs
+  var sc=BASE.map(function(o){return {w:o.w,v:Math.exp(Math.log(o.p)/T)}});
+  var s=sc.reduce(function(p,c){return p+c.v},0);
+  sc.forEach(function(o){o.v/=s});
+  sc.sort(function(a,b){return b.v-a.v});
+  // top-k
+  sc.forEach(function(o,i){ if(i>=K) o.v=0; });
+  // top-p nucleus
+  var cum=0, cut=false;
+  sc.forEach(function(o){
+    if(cut){o.v=0;return}
+    cum+=o.v;
+    if(cum>=P) cut=true;
+  });
+  var s2=sc.reduce(function(p,c){return p+c.v},0)||1;
+  sc.forEach(function(o){o.v/=s2});
+  return sc;
+}
+function drawDart(){
+  var d=dist();
+  var svg=document.getElementById("dart-svg"), cx=100, cy=100, r=84;
+  var s='<circle cx="100" cy="100" r="92" fill="#FBF7F0" stroke="#E0D6C6"/>';
+  var ang=-Math.PI/2;
+  d.forEach(function(o,i){
+    if(o.v<=0.0005) return;
+    var a2=ang+o.v*Math.PI*2;
+    var x1=cx+r*Math.cos(ang), y1=cy+r*Math.sin(ang);
+    var x2=cx+r*Math.cos(a2),  y2=cy+r*Math.sin(a2);
+    var big=o.v>0.5?1:0;
+    s+='<path d="M'+cx+','+cy+' L'+x1.toFixed(2)+','+y1.toFixed(2)+
+       ' A'+r+','+r+' 0 '+big+',1 '+x2.toFixed(2)+','+y2.toFixed(2)+' Z" fill="'+
+       DCOLORS[i%DCOLORS.length]+'" stroke="#FBF7F0" stroke-width="1.5"/>';
+    if(o.v>0.11){
+      var mid=(ang+a2)/2, lx=cx+r*0.62*Math.cos(mid), ly=cy+r*0.62*Math.sin(mid);
+      s+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" font-size="11" fill="#fff" text-anchor="middle" font-family="monospace" font-weight="700">'+o.w+'</text>';
+    }
+    ang=a2;
+  });
+  s+='<circle cx="100" cy="100" r="13" fill="#241B2F"/>';
+  svg.innerHTML=s;
+  var bars=document.getElementById("dart-bars"), h="";
+  d.forEach(function(o,i){
+    var dead=o.v<=0.0005;
+    h+="<div class='bar' style='opacity:"+(dead?.35:1)+"'><span class='name'>"+o.w+"</span>"+
+       "<span class='track'><i class='fill' style='width:"+(o.v*100).toFixed(1)+"%;display:block;background:"+
+       (dead?"#C9BFD8":DCOLORS[i%DCOLORS.length])+"'></i></span>"+
+       "<span class='num'>"+(dead?"cut":(o.v*100).toFixed(0)+"%")+"</span></div>";
+  });
+  bars.innerHTML=h;
+}
+["t-temp","t-k","t-p"].forEach(function(id){document.getElementById(id).addEventListener("input",drawDart)});
+document.getElementById("dart-throw").onclick=function(){
+  var d=dist(), roll=Math.random(), acc=0, got=d[0].w;
+  for(var i=0;i<d.length;i++){ acc+=d[i].v; if(roll<=acc){got=d[i].w;break} }
+  sentence.push(got);
+  var full="Alice fell down the "+sentence.join(" and the ");
+  var odds=(d.filter(function(o){return o.w===got})[0].v*100).toFixed(0);
+  document.getElementById("dart-out").innerHTML=
+    "<div><span class='hi'>"+full+"</span></div>"+
+    "<div class='dim' style='margin-top:8px'>Picked <b>"+got+"</b>, which had a "+odds+
+    "% slice. That word now goes back in as input. This is the autoregressive loop.</div>";
+};
+document.getElementById("dart-reset").onclick=function(){
+  sentence=[];
+  document.getElementById("dart-out").innerHTML="<span class='dim'>Alice fell down the</span> <span class='hi'>___</span>";
+};
+drawDart();
+
+/* ============ STEP 8: TRAINING ============ */
+var STAGES=[
+  {loss:10.9, txt:"qx zz the the the ,, aliceicee ((( hatterhatter", note:"Random weights. The model knows nothing. Loss is as high as it gets."},
+  {loss:6.2,  txt:"the the and of the she was the of and the the tea", note:"It has learned which words are common. Grammar has not arrived."},
+  {loss:4.1,  txt:"alice was not very much of the rabbit said to her feet", note:"Grammar is showing up. Meaning is still loose."},
+  {loss:2.8,  txt:"alice looked at the white rabbit and thought it very curious", note:"Fluent, on topic, holding a thought across a clause."},
+  {loss:2.1,  txt:"the mad hatter poured more tea and the queen said nothing at all", note:"This is roughly as good as a small model on one book gets. More data is the next lever, not more epochs."}
+];
+var stageIdx=0;
+function drawLoss(){
+  var svg=document.getElementById("loss-svg");
+  var W=620,H=220,pad=44;
+  var s='<rect width="620" height="220" rx="10" fill="#FBF7F0"/>';
+  for(var gy=0;gy<=4;gy++){
+    var y=pad+(H-pad*1.4)*gy/4;
+    s+='<line x1="'+pad+'" y1="'+y+'" x2="'+(W-14)+'" y2="'+y+'" stroke="#E7DECF"/>';
+    s+='<text x="'+(pad-8)+'" y="'+(y+4)+'" font-size="10" fill="#8C7FA0" text-anchor="end" font-family="monospace">'+(11-gy*2.5).toFixed(1)+'</text>';
+  }
+  s+='<text x="'+pad+'" y="208" font-size="11" fill="#8C7FA0" font-family="monospace">training steps &rarr;</text>';
+  s+='<text x="10" y="26" font-size="11" fill="#8C7FA0" font-family="monospace">loss</text>';
+  var pts=[];
+  for(var i=0;i<=stageIdx;i++){
+    var x=pad+(W-pad-24)*(i/(STAGES.length-1));
+    var y2=pad+(H-pad*1.4)*((11-STAGES[i].loss)/10);
+    pts.push([x,y2]);
+  }
+  if(pts.length>1){
+    s+='<polyline points="'+pts.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")+
+       '" fill="none" stroke="#6B3FA0" stroke-width="3" stroke-linejoin="round"/>';
+  }
+  pts.forEach(function(p,i){
+    s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(i===stageIdx?6:4)+'" fill="'+(i===stageIdx?"#D99A2B":"#6B3FA0")+'"/>';
+  });
+  if(pts.length){
+    var last=pts[pts.length-1];
+    s+='<text x="'+Math.min(last[0]+10,W-90)+'" y="'+(last[1]-12)+'" font-size="12" font-family="monospace" fill="#8A5A00" font-weight="700">loss '+STAGES[stageIdx].loss.toFixed(1)+'</text>';
+  }
+  svg.innerHTML=s;
+  var st=STAGES[stageIdx];
+  document.getElementById("train-out").innerHTML=
+    "<div><span class='dim'>step "+stageIdx+" of "+(STAGES.length-1)+", loss "+st.loss.toFixed(1)+"</span></div>"+
+    "<div style='margin-top:6px'><span class='hi'>&ldquo;"+st.txt+"&rdquo;</span></div>"+
+    "<div class='dim' style='margin-top:8px'>"+st.note+"</div>";
+}
+document.getElementById("train-go").onclick=function(){
+  if(stageIdx<STAGES.length-1){ stageIdx++; drawLoss(); }
+  this.textContent = stageIdx>=STAGES.length-1 ? "Fully trained" : "Keep training";
+};
+document.getElementById("train-reset").onclick=function(){
+  stageIdx=0; drawLoss();
+  document.getElementById("train-go").textContent="Train";
+};
+drawLoss();
+
+var TUNE=[
+  {name:"Pretrained only",
+   out:"Write three questions about photosynthesis. Write three questions about respiration. Write three questions about the water cycle.",
+   note:"It continued your sentence instead of doing what you asked. Pretraining teaches language, not helpfulness."},
+  {name:"Fine-tuned on a domain",
+   out:"Write three questions about photosynthesis for an introductory biology unit, aligned to the chloroplast and light-reaction objectives in the course outline.",
+   note:"Fine-tuning shifted the vocabulary and style toward one domain. It still did not answer the request."},
+  {name:"Instruction tuned",
+   out:"1. What two inputs does a plant need for photosynthesis, and where does each enter the plant?\n2. Why do leaves appear green rather than another color?\n3. A plant is kept in a dark closet for a week. Predict what happens and explain why.",
+   note:"Now it answers. This is the step that turns a text continuer into an assistant, and it is why the model you use feels like a model you can talk to."}
+];
+var tuneIdx=0;
+function drawTune(){
+  var pick=document.getElementById("stage-pick");
+  pick.innerHTML="";
+  TUNE.forEach(function(t,i){
+    var b=document.createElement("button");
+    b.textContent=t.name;
+    b.setAttribute("aria-pressed", i===tuneIdx);
+    b.onclick=function(){tuneIdx=i;drawTune()};
+    pick.appendChild(b);
+  });
+  var t=TUNE[tuneIdx];
+  document.getElementById("stage-out").innerHTML=
+    "<div class='dim'>Prompt: &ldquo;Write three questions about photosynthesis.&rdquo;</div>"+
+    "<div style='margin-top:10px;white-space:pre-wrap'><span class='hi'>"+t.out+"</span></div>"+
+    "<div class='dim' style='margin-top:10px'>"+t.note+"</div>";
+}
+drawTune();
+
+/* ============ QUIZ ============ */
+var QS=[
+  {q:"A model gives you a fluent, confident, completely wrong answer. Which step explains why fluency alone is cheap?",
+   a:["Step 1, the bigram parrot","Step 6, the transformer block","Step 8, instruction tuning"],c:0,
+   f:"The parrot produced plausible English from a neighbor lookup table, with no understanding anywhere in it. Fluency is the floor, not the achievement."},
+  {q:"Why does a model struggle to count the letters in a word?",
+   a:["Its context window is too small","It never sees letters, only tokens","Temperature is set too high"],c:1,
+   f:"The tokenizer draws the boundaries the model reasons over. If strawberry arrives as two or three chunks, the individual letters were never there to count."},
+  {q:"When a model is first built, what do its embeddings mean?",
+   a:["Nothing, they are random until training","The dictionary definition of each word","The token's position in the sentence"],c:0,
+   f:"Embeddings are where meaning gets stored, not meaning itself. The geometry is built by training."},
+  {q:"In attention, what does the query represent?",
+   a:["The label a word advertises about itself","What this word is looking for","The content handed over once a match is found"],c:1,
+   f:"Query is the question, key is the label, value is the contents. The query searches, the keys get searched."},
+  {q:"Your prompt returns an error saying it is too long. What is actually happening?",
+   a:["The server is overloaded","You hit the fixed context window, set when the model was built","Top-p is too low"],c:1,
+   f:"Context length is a structural choice in the spec, not a setting someone can raise for you. Everything else is a workaround built around that limit."},
+  {q:"A team says they fixed hallucination by lowering the temperature. What is the honest critique?",
+   a:["Lower temperature reduces variance, it does not add grounding","Temperature only affects speed, not output","Nothing, that is the standard fix"],c:0,
+   f:"The model still samples from a distribution. Lower temperature makes it pick the likely word more often, which is not the same as the word being true. Grounding comes from retrieval and verification outside the sampler."}
+];
+var answered=0, correct=0;
+var qbox=document.getElementById("quiz-box");
+QS.forEach(function(item,qi){
+  var d=document.createElement("div");
+  d.className="q";
+  var h="<p class='qt'>"+(qi+1)+". "+item.q+"</p><div class='opts'>";
+  item.a.forEach(function(opt,oi){ h+="<button data-o='"+oi+"'>"+opt+"</button>"; });
+  h+="</div><p class='fb'></p>";
+  d.innerHTML=h;
+  qbox.appendChild(d);
+  [].slice.call(d.querySelectorAll(".opts button")).forEach(function(b){
+    b.onclick=function(){
+      if(d.classList.contains("answered")) return;
+      d.classList.add("answered");
+      var oi=+b.getAttribute("data-o");
+      var right = oi===item.c;
+      if(right) correct++;
+      answered++;
+      [].slice.call(d.querySelectorAll(".opts button")).forEach(function(bb){
+        var i2=+bb.getAttribute("data-o");
+        if(i2===item.c) bb.classList.add("right");
+        else if(i2===oi) bb.classList.add("wrong");
+        bb.disabled=true;
+      });
+      d.querySelector(".fb").innerHTML="<b>"+(right?"Yes.":"Not quite.")+"</b> "+item.f;
+      var sc=document.getElementById("quiz-score");
+      sc.textContent="Answered "+answered+" of 6. Correct: "+correct+".";
+      if(answered===6){
+        sc.textContent += correct>=5
+          ? " You can hold your own in a room full of builders."
+          : correct>=3 ? " Solid. Replay the steps you missed, the widgets are the fastest reminder."
+          : " Worth a second pass. Start at step 2 and press every button.";
+      }
+    };
+  });
+});
+
+})();
+</script>
+</body>
+</html>
