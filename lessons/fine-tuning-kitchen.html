@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fine-Tuning Kitchen</title>
+<meta name="claude:search" content="An interactive lesson that teaches model fine-tuning through a restaurant kitchen analogy, with a toggle between a 10-year-old explanation and a professional one. Learners open three kitchen doors for prompting, supervised fine-tuning and reinforcement learning, walk a decision tree, price a training run, drag a loss curve to spot overfitting, play a Wordle round to see a reward function score it, and take a quiz. Built from a recorded webinar on managed fine-tuning and post-training.">
+<style>
+:root{--bg:#fdf8f1;--card:#fff;--ink:#241c16;--mute:#6d5f52;--line:#e6dacb;--amber:#c2410c;--amber-soft:#fff1e6;--green:#15803d;--green-soft:#e9f7ee;--blue:#1d4ed8;--blue-soft:#eaf0ff;--shadow:0 1px 2px rgba(36,28,22,.06),0 8px 24px rgba(36,28,22,.06);--r:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#171310;--card:#211b16;--ink:#f3ebe2;--mute:#a79687;--line:#342a22;--amber:#fb923c;--amber-soft:#2a1b11;--green:#4ade80;--green-soft:#112418;--blue:#93b4ff;--blue-soft:#141c33;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 80px}
+h1,h2,h3{line-height:1.2;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+section{margin-top:52px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.kicker{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);font-weight:700}
+.mute{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><div id="hub-bar" style="position:sticky;top:0;z-index:9999;background:#FFF6E9;border-bottom:3px solid #17263F;padding:9px 16px;display:flex;align-items:center;gap:12px;font-family:'Baloo 2',Nunito,system-ui,sans-serif;font-weight:700"><a href="../index.html" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#17263F;background:#FFC43D;border:3px solid #17263F;border-radius:12px;box-shadow:3px 3px 0 #17263F;padding:6px 14px;font-size:14px">&#8592; Course hub</a><span style="font-size:13px;color:#46556E;font-weight:700">Extra lesson &middot; The Fine-Tuning Kitchen</span></div>
+
+<style>
+.hero{background:linear-gradient(170deg,var(--amber-soft),var(--bg));border-bottom:1px solid var(--line);padding:46px 0 34px;margin-bottom:0}
+.hero .wrap{padding-bottom:0}
+.hero h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.02em}
+.hero p.lede{font-size:clamp(17px,2.2vw,20px);color:var(--mute);max-width:60ch;margin:14px 0 0}
+.modebar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:26px;padding:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.modebar .lbl{font-weight:700;font-size:14px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 15px;font-size:14px;font-weight:600;color:var(--mute);transition:.15s}
+.seg button[aria-pressed=true]{background:var(--amber);color:#fff}
+.hint{font-size:13px;color:var(--mute);margin-left:auto}
+[data-kid],[data-pro]{display:none}
+body.kid [data-kid]{display:revert}
+body.pro [data-pro]{display:revert}
+</style>
+<header class="hero">
+<div class="wrap">
+<span class="kicker">Interactive lesson</span>
+<h1>The Fine-Tuning Kitchen</h1>
+<p class="lede">You know what good tastes like. You cannot cook. So how do you get a kitchen to make exactly the thing in your head? That question is the whole of model fine-tuning, and this page lets you play with every answer to it.</p>
+<div class="modebar">
+<span class="lbl">Explain it to me like I am:</span>
+<div class="seg" role="group" aria-label="Explanation level">
+<button id="m-kid" aria-pressed="true">10 years old</button>
+<button id="m-pro" aria-pressed="false">a professional</button>
+</div>
+<span class="hint">Switch any time. Every explanation on the page changes.</span>
+</div>
+</div>
+</header>
+
+<div class="wrap">
+
+<style>
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:20px}
+.door{text-align:left;padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);transition:.15s;display:flex;flex-direction:column;gap:6px}
+.door:hover{transform:translateY(-2px);border-color:var(--amber)}
+.door[aria-pressed=true]{border-color:var(--amber);background:var(--amber-soft);transform:translateY(-2px)}
+.door .emoji{font-size:30px;line-height:1}
+.door .dt{font-weight:700;font-size:17px}
+.door .ds{font-size:14px;color:var(--mute)}
+.panel{margin-top:16px;padding:22px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.panel h3{font-size:22px;margin-bottom:4px}
+.panel .realname{display:inline-block;font-size:13px;font-weight:700;color:var(--amber);background:var(--amber-soft);border:1px solid var(--line);padding:3px 10px;border-radius:999px;margin-bottom:12px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.twocol>div{padding:14px;border-radius:10px;font-size:14.5px}
+.good{background:var(--green-soft);border:1px solid var(--line)}
+.bad{background:var(--amber-soft);border:1px solid var(--line)}
+.twocol b{display:block;margin-bottom:4px}
+@media(max-width:620px){.twocol{grid-template-columns:1fr}}
+</style>
+<section id="chef">
+<span class="kicker">Part 1</span>
+<h2>Three doors into the kitchen</h2>
+<p class="mute" style="max-width:62ch">You have hired a brilliant cook straight out of school. Talented, fast, knows technique, has no idea what <em>you</em> want. There are three ways to fix that. Open each door.</p>
+<div class="doors" id="doorRow"></div>
+<div class="panel" id="doorPanel" aria-live="polite"></div>
+<p style="margin-top:16px;padding:14px 18px;border-left:3px solid var(--amber);background:var(--amber-soft);border-radius:0 10px 10px 0;font-size:15px">
+<b>The line that ties it together:</b> the reward conveys the taste, the dataset teaches the facts and the format. If you can write down what to do, you have a dataset. If you can only recognize it when you see it, you need a grader.</p>
+</section>
+
+<style>
+.matchwrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.mcol h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.chip{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14.5px;transition:.12s}
+.chip:hover{border-color:var(--amber)}
+.chip[aria-pressed=true]{border-color:var(--amber);background:var(--amber-soft);font-weight:600}
+.chip.done{opacity:.45;pointer-events:none;border-style:dashed}
+.chip.done::after{content:" ✓";color:var(--green);font-weight:700}
+.mstatus{margin-top:12px;font-size:14.5px;min-height:1.6em;font-weight:600}
+@media(max-width:620px){.matchwrap{grid-template-columns:1fr}}
+</style>
+<section id="match">
+<span class="kicker">Part 2</span>
+<h2>Match the kitchen to the machine</h2>
+<p class="mute">Tap one on the left, then its partner on the right.</p>
+<div class="matchwrap">
+<div class="mcol"><h4>In the kitchen</h4><div id="mLeft"></div></div>
+<div class="mcol"><h4>In the model</h4><div id="mRight"></div></div>
+</div>
+<div class="mstatus" id="mStatus"></div>
+</section>
+
+<style>
+.tree{margin-top:18px;padding:24px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.treeq{font-size:21px;font-weight:700;line-height:1.3}
+.treesub{color:var(--mute);font-size:15px;margin-top:8px}
+.treebtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.treebtns button{padding:11px 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;transition:.12s}
+.treebtns button:hover{border-color:var(--amber);background:var(--amber-soft)}
+.verdict{border-left:4px solid var(--green);background:var(--green-soft);padding:18px;border-radius:0 10px 10px 0}
+.verdict h3{font-size:20px;color:var(--green);margin-bottom:6px}
+.crumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px;font-size:12.5px;color:var(--mute)}
+.crumbs span{background:var(--bg);border:1px solid var(--line);padding:3px 9px;border-radius:999px}
+.restart{margin-top:16px;background:transparent;border:0;color:var(--amber);font-weight:700;font-size:14px;padding:0;text-decoration:underline}
+</style>
+<section id="decide">
+<span class="kicker">Part 3</span>
+<h2>Should you fine-tune at all?</h2>
+<p class="mute" style="max-width:62ch">Most people skip straight to training because it sounds like the serious answer. Walk the actual path instead. Answer honestly.</p>
+<div class="tree" id="tree" aria-live="polite"></div>
+</section>
+
+<style>
+.reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-top:18px}
+.reason{padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.reason .n{font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.08em;text-transform:uppercase}
+.reason h4{margin:6px 0 6px;font-size:17px}
+.reason p{margin:0;font-size:14.5px;color:var(--mute)}
+.calc{margin-top:18px;padding:22px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.calc h4{margin:0 0 4px;font-size:18px}
+.ctl{margin-top:18px}
+.ctl label{display:block;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:8px}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600;transition:.12s}
+.pills button[aria-pressed=true]{background:var(--amber);color:#fff;border-color:var(--amber)}
+.readout{margin-top:20px;padding:18px;border-radius:10px;background:var(--amber-soft);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:20px;align-items:baseline}
+.bignum{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.srcnote{font-size:12.5px;color:var(--mute);margin-top:14px;font-style:italic}
+</style>
+<section id="why">
+<span class="kicker">Part 4</span>
+<h2>Four reasons, and only one is about quality</h2>
+<div class="reasons" id="reasonRow"></div>
+
+<div class="calc">
+<h4>Price your own training run</h4>
+<p class="mute" style="margin:0;font-size:14.5px"><span data-kid>Training costs money by the word. More words and a bigger cook mean a bigger bill.</span><span data-pro>Managed fine-tuning is usually priced per million training tokens, so the bill is a function of dataset size times model size. This is the number that decides whether a smaller tuned model beats a large general one.</span></p>
+<div class="ctl">
+<label for="tok">Training data: <span id="tokOut" style="color:var(--ink);text-transform:none;letter-spacing:0">5.9 million tokens</span></label>
+<input type="range" id="tok" min="0.5" max="60" step="0.1" value="5.9">
+</div>
+<div class="ctl">
+<label>Model size</label>
+<div class="pills" id="sizeRow"></div>
+</div>
+<div class="readout">
+<div><div class="mute" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Estimated cost</div><div class="bignum" id="costOut">$2.95</div></div>
+<div id="costNote" style="font-size:14.5px;max-width:42ch"></div>
+</div>
+<p class="srcnote">Rates quoted in the recorded session: roughly 50 cents per million tokens at the 8B end, rising toward 10 dollars per million for the largest models. The 5.9 million token default is the size of the example job shown in that demo. Treat these as order of magnitude, not a price list.</p>
+</div>
+</section>
+
+<style>
+.jsonl{margin-top:18px;background:#1b1612;color:#f3ebe2;border-radius:var(--r);padding:18px;overflow-x:auto;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line)}
+.jsonl .k{color:#fdba74}.jsonl .s{color:#86efac}.jsonl .p{color:#a79687}
+.splitbar{display:flex;height:40px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin-top:10px;font-size:13px;font-weight:700}
+.splitbar div{display:flex;align-items:center;justify-content:center;color:#fff;transition:width .2s}
+.sb-train{background:var(--amber)}.sb-val{background:var(--blue)}
+.note{margin-top:16px;padding:14px 18px;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 10px 10px 0;font-size:14.5px}
+</style>
+<section id="data">
+<span class="kicker">Part 5</span>
+<h2>What the recipe book actually looks like</h2>
+<p class="mute" style="max-width:62ch"><span data-kid>A training file is just a big list of examples. Each one is: here is what someone asked, here is the answer we wish the model gave, and here are the standing rules.</span><span data-pro>The common format is JSONL in the chat completions shape: one JSON object per line, each holding a system prompt and an input/output pair. One line is one sample. The format is deliberately the same shape as inference, because you are showing the model what the interaction should look like.</span></p>
+<div class="jsonl" id="jsonlBox"></div>
+<div class="ctl" style="margin-top:18px">
+<label for="split">Train / validation split: <span id="splitOut" style="color:var(--ink);text-transform:none;letter-spacing:0">90 / 10</span></label>
+<input type="range" id="split" min="50" max="99" step="1" value="90">
+<div class="splitbar"><div class="sb-train" id="sbTrain">train</div><div class="sb-val" id="sbVal">val</div></div>
+</div>
+<div class="note"><span data-kid><b>Why hold some back?</b> If you let the cook see every answer, they might just memorize them and repeat them back without understanding. So you hide some, then test them on those. If they do well on the hidden ones, they really learned it.</span><span data-pro><b>Why hold some back?</b> Held-out data is the only evidence that the model generalized rather than memorized. You already know the correct responses for that slice, so you can compare. Either upload a separate validation file or let the platform split automatically.</span></div>
+<p class="mute" style="font-size:14.5px;margin-top:16px"><b>How many examples do you need?</b> The session gave two different answers worth holding side by side: the host put the floor at 100 to 200 high quality, human written examples, and the presenter said around a thousand samples should be fine for supervised fine-tuning, while noting customers have gone to gigabytes. The honest read is that the floor is low and quality dominates volume.</p>
+</section>
+
+<style>
+.losswrap{margin-top:18px;padding:22px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+#lossSvg{width:100%;height:230px;display:block;margin-top:8px}
+.legend{display:flex;gap:18px;font-size:13.5px;margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.diag{margin-top:16px;padding:14px 18px;border-radius:10px;font-size:15px;font-weight:600;border:1px solid var(--line)}
+.d-ok{background:var(--green-soft);color:var(--green)}
+.d-warn{background:var(--amber-soft);color:var(--amber)}
+</style>
+<section id="loss">
+<span class="kicker">Part 6</span>
+<h2>Knowing when to stop</h2>
+<p class="mute" style="max-width:62ch"><span data-kid>Practice makes you better, until it doesn't. Drag the slider and watch the two lines. One keeps going down. Watch what the other one does.</span><span data-pro>Loss is the error signal, and it is how a training job reports progress before you ever run evals. Training loss falling is necessary but not sufficient. The moment validation loss turns upward while training loss keeps dropping, the model has started memorizing the training set. Drag through the epochs and find that turn.</span></p>
+<div class="losswrap">
+<div class="ctl" style="margin-top:0">
+<label for="ep">Training passes over the data (epochs): <span id="epOut" style="color:var(--ink);text-transform:none;letter-spacing:0">3</span></label>
+<input type="range" id="ep" min="1" max="12" step="1" value="3">
+</div>
+<svg id="lossSvg" viewBox="0 0 600 230" preserveAspectRatio="none" aria-label="Training and validation loss curves"></svg>
+<div class="legend"><span><i style="background:var(--amber)"></i>Training loss</span><span><i style="background:var(--blue)"></i>Validation loss</span><span><i style="background:var(--green)"></i>Best checkpoint</span></div>
+<div class="diag d-ok" id="lossDiag"></div>
+</div>
+<div class="note" style="border-left-color:var(--green);background:var(--green-soft)"><span data-kid><b>Checkpoints</b> are saves, like in a video game. The kitchen keeps a copy of the cook's skills after every practice round, so if round nine made them worse, you just go back to the save from round four.</span><span data-pro><b>Checkpoints</b> are intermediate model snapshots written during the run. They are what makes the overfitting question recoverable: you deploy the checkpoint at the validation minimum, not whatever the final step produced. Test a checkpoint before it goes anywhere near production traffic.</span></div>
+</section>
+
+<style>
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.knob{padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.knob .icon{font-size:26px}
+.knob h4{margin:8px 0 4px;font-size:16px}
+.knob .car{font-size:13px;color:var(--amber);font-weight:700;margin-bottom:8px}
+.knob p{margin:0;font-size:14.5px;color:var(--mute)}
+</style>
+<section id="knobs">
+<span class="kicker">Part 7</span>
+<h2>The dials, as car controls</h2>
+<p class="mute" style="max-width:62ch">The presenter's framing: tuning these is like deciding how much accelerator, brake and turn signal to give the car. Most platforms ship an <b>auto</b> setting per model so you do not have to touch them, and that is a reasonable default until you have a reason.</p>
+<div class="knobs" id="knobRow"></div>
+</section>
+
+<style>
+.game{margin-top:18px;padding:22px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;max-width:330px;margin:0 auto}
+.grow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{aspect-ratio:1;border:2px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;text-transform:uppercase;background:var(--bg)}
+.cell.g{background:var(--green);border-color:var(--green);color:#fff}
+.cell.y{background:#ca8a04;border-color:#ca8a04;color:#fff}
+.cell.x{background:var(--mute);border-color:var(--mute);color:#fff;opacity:.75}
+.ginput{display:flex;gap:8px;margin:18px auto 0;max-width:330px}
+.ginput input{flex:1;min-width:0;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-transform:uppercase;letter-spacing:.1em}
+.ginput button{padding:11px 18px;border-radius:10px;border:1px solid var(--amber);background:var(--amber);color:#fff;font-weight:700}
+.ginput button:disabled{opacity:.5;cursor:default}
+.gmsg{text-align:center;margin-top:12px;font-size:14.5px;font-weight:600;min-height:1.6em}
+.rewardbox{margin-top:18px;padding:18px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.rewardbox .lead{font-family:inherit}
+.loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:14px}
+.loop span{padding:8px 13px;border-radius:999px;background:var(--amber-soft);border:1px solid var(--line);font-weight:600}
+.loop em{color:var(--mute);font-style:normal}
+</style>
+<section id="rl">
+<span class="kicker">Part 8</span>
+<h2>Play the thing the model plays</h2>
+<p class="mute" style="max-width:62ch"><span data-kid>In the demo from this session, they taught a model to play Wordle. Nobody gave it a list of right answers. They just let it guess, then gave it a score: one point for solving it, zero for getting stuck. Do that thousands of times and the model gets good. Try a round yourself so you can see what the score is made of.</span><span data-pro>The session's reinforcement learning demo trained a model to play Wordle with no input/output dataset at all. The sampler lets the model play, the grader scores the episode against a reward function, and the loop repeats until a checkpoint is good at the task. Play a round and watch the reward that a grader would emit from your episode.</span></p>
+<div class="game">
+<div class="grid" id="wGrid"></div>
+<form class="ginput" id="wForm"><input id="wIn" maxlength="5" autocomplete="off" aria-label="Five letter guess" placeholder="GUESS"><button type="submit" id="wBtn">Guess</button></form>
+<div class="gmsg" id="wMsg">Five letters. Six tries. The grader is watching.</div>
+<div class="rewardbox" id="wReward"></div>
+<div class="loop"><span>Sampler</span><em>&rarr;</em><span>Model plays</span><em>&rarr;</em><span>Grader scores</span><em>&rarr;</em><span>Weights nudge</span><em>&rarr;</em><span>Checkpoint</span></div>
+<p class="mute" style="font-size:14.5px;margin-top:14px"><b>Why this matters beyond games:</b> the only hard requirement for reinforcement learning is that the task is verifiable. If you can write a function that scores an output, you can train toward it without ever building a labeled dataset. That is why it suits the frontier cases, the one in a million inputs no curriculum covers, where you cannot write the answer in advance but you can recognize whether the answer worked.</p>
+</div>
+</section>
+
+<style>
+.trigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:18px}
+.trig{padding:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);text-align:left;transition:.15s}
+.trig:hover{border-color:var(--amber);transform:translateY(-2px)}
+.trig .num{width:26px;height:26px;border-radius:999px;background:var(--amber);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.trig h4{margin:10px 0 6px;font-size:16px}
+.trig .body{font-size:14.5px;color:var(--mute)}
+.trig .more{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.trig[aria-expanded=true]{border-color:var(--amber);background:var(--amber-soft)}
+.trig[aria-expanded=true] .more{display:block}
+.trig .tap{font-size:12px;color:var(--amber);font-weight:700;margin-top:8px}
+</style>
+<section id="retrain">
+<span class="kicker">Part 9</span>
+<h2>Five reasons to do it all again</h2>
+<p class="mute" style="max-width:62ch">Asked how often enterprises retrain in production, the answer was that it depends entirely on what triggers it. Here are the triggers named in the session. Tap any card.</p>
+<div class="trigs" id="trigRow"></div>
+<div class="note" style="margin-top:18px"><span data-kid><b>Wait, how does a model get worse if nobody changed it?</b> Because the people using it changed. Imagine you got very good at writing long bedtime stories, and then every kid who shows up wants a short joke instead. You did not get worse at your job. The job moved.</span><span data-pro><b>How a deployed model degrades with no code change:</b> real world traffic shifts. The example given was a news summarizer whose readers gradually wanted shorter output, more decisiveness, a different register. Nothing about the model changed. The distribution of inputs and the preferences attached to the outputs did, and your metric reports that as degradation.</span></div>
+</section>
+
+<style>
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.vs>div{padding:20px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.vs h4{margin:0 0 4px;font-size:18px}
+.vs .sub{font-size:13px;color:var(--amber);font-weight:700;margin-bottom:12px}
+.vs ul{margin:0;padding-left:18px;font-size:14.5px}
+.vs li{margin-bottom:7px}
+@media(max-width:620px){.vs{grid-template-columns:1fr}}
+</style>
+<section id="buildbuy">
+<span class="kicker">Part 10</span>
+<h2>Rent the kitchen, or let someone else run it</h2>
+<div class="vs">
+<div><h4>Do it yourself</h4><div class="sub">You hold the lease</div>
+<ul>
+<li>You rent a block of GPUs and pay for them whether a training job is running or not.</li>
+<li>Idle capacity between intermittent training runs is your cost to absorb.</li>
+<li>You install and maintain the stack, and you own the install layer when it breaks.</li>
+<li>Full control over the environment, which matters for unusual setups and for pre-training.</li>
+</ul></div>
+<div><h4>Managed service</h4><div class="sub">You stay the critic</div>
+<ul>
+<li>Billed for the training time you actually use, or per token trained.</li>
+<li>No capacity to hold, and you never specify which GPUs or how many.</li>
+<li>The vendor curates which base models are known to tune reliably, rather than handing you all of Hugging Face.</li>
+<li>You still decide what good looks like, supply the data, and judge the output. That part does not transfer.</li>
+</ul></div>
+</div>
+<p class="mute" style="font-size:14.5px;margin-top:16px"><b>Open or closed weights?</b> Some closed providers do offer tuning, but open models dominate here for concrete reasons: you can see the weights, the community publishes recipes against them, you can quantize and shrink the result to fit the hardware you already have, and you are not tied to one vendor's serving stack. Training is never done for its own sake, so let your inference constraints pick the base model.</p>
+<p class="mute" style="font-size:14.5px"><b>And distillation?</b> It is not a rival technique, it is a question about where your data came from. Put a stronger model at the source of your dataset and the supervised fine-tuning pipeline you already built becomes the back half of a distillation workflow.</p>
+</section>
+
+<style>
+.quiz{margin-top:18px}
+.q{padding:20px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);margin-bottom:12px}
+.q .qt{font-weight:700;font-size:16.5px;margin-bottom:12px}
+.q .opt{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:7px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;transition:.12s}
+.q .opt:hover:not(:disabled){border-color:var(--amber)}
+.q .opt:disabled{cursor:default}
+.q .opt.right{background:var(--green-soft);border-color:var(--green);font-weight:600}
+.q .opt.wrong{background:var(--amber-soft);border-color:var(--amber);opacity:.8}
+.q .exp{display:none;margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--blue-soft);border:1px solid var(--line);font-size:14.5px}
+.q.answered .exp{display:block}
+.score{position:sticky;bottom:16px;margin-top:18px;padding:16px 20px;border-radius:var(--r);background:var(--card);border:1px solid var(--amber);box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700}
+.score .bar{flex:1;min-width:120px;height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+.score .bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .3s}
+</style>
+<section id="quiz">
+<span class="kicker">Part 11</span>
+<h2>Check yourself</h2>
+<p class="mute">Eight questions. Pick an answer and the reasoning opens underneath, right or wrong.</p>
+<div class="quiz" id="quizBox"></div>
+<div class="score"><span id="scoreTxt">0 of 8</span><span class="bar"><i id="scoreBar"></i></span><span id="scoreNote" class="mute" style="font-weight:400;font-size:13.5px">Answer a question to begin.</span></div>
+</section>
+
+<style>
+.gloss{margin-top:18px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+.gitem{border-bottom:1px solid var(--line);padding:14px 18px;display:grid;grid-template-columns:170px 1fr;gap:16px;font-size:14.5px}
+.gitem:last-child{border-bottom:0}
+.gitem b{color:var(--amber)}
+@media(max-width:620px){.gitem{grid-template-columns:1fr;gap:4px}}
+.copybtn{margin-top:14px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.copybtn:hover{border-color:var(--amber)}
+footer{margin-top:52px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mute)}
+</style>
+<section id="glossary">
+<span class="kicker">Part 12</span>
+<h2>Cheat sheet</h2>
+<div class="gloss" id="glossBox"></div>
+<button class="copybtn" id="copyGloss">Copy the cheat sheet</button>
+</section>
+
+<footer>
+<p>Built from a recorded session on managed fine-tuning and post-training, in which a host and a group product manager walked through the chef analogy, the decision path, the pricing, the dataset format, a live supervised fine-tuning setup and a reinforcement learning demo on Wordle. Figures, rates and the two different answers on dataset size are reported as the speakers gave them, and where they conflict, both are shown. The medical scenario they used to contrast dataset-driven and reward-driven training is paraphrased here without the specific drug named in the recording, because that detail was not the point and was not accurate as spoken.</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+var S={mode:"kid",door:0,match:{solved:[],pick:null},tree:[],size:1,tok:5.9,split:90,ep:3,trig:{},quiz:{},wGuesses:[],wDone:false};
+
+/* ---------- mode ---------- */
+function setMode(m){S.mode=m;document.body.className=m;
+ document.getElementById("m-kid").setAttribute("aria-pressed",m==="kid");
+ document.getElementById("m-pro").setAttribute("aria-pressed",m==="pro");
+ renderDoor();renderTrigs();renderReasons();renderKnobs();}
+document.getElementById("m-kid").onclick=function(){setMode("kid");};
+document.getElementById("m-pro").onclick=function(){setMode("pro");};
+
+/* ---------- part 1: doors ---------- */
+var DOORS=[
+{e:"\uD83D\uDC40",t:"Stand over their shoulder",s:"Tell them what to do, every single order",name:"Prompting",
+ kid:"You stay in the kitchen and talk the cook through every single plate. Do this, then this, not that. It works beautifully while you are standing there. The second you walk out for a coffee, you have no idea what is coming out of that kitchen.",
+ pro:"You put the instruction in the context window at request time. Nothing is baked into the model, so iteration is instant and free, and you can change your mind mid-conversation. This is where everyone should start, and for a great many tasks it is where everyone should stop.",
+ goodK:"Free. Instant. Change your mind whenever you like.",
+ goodP:"No training cost, no training data, no deployment step. Immediate iteration, and models are already strong out of the box at common tasks like coding and summarization.",
+ badK:"The food comes out different every time, and after a few days nobody remembers what you told them not to do.",
+ badP:"Quality is inconsistent across runs because nothing is in the weights. The instructions sprawl into ever growing markdown files, and you lose track of what you asked for four days ago and why. Long prompts also cost tokens on every single request forever."},
+{e:"\uD83D\uDCD6",t:"Hand them a recipe book",s:"Hundreds of worked examples, written down",name:"Supervised fine-tuning",
+ kid:"You write down loads of examples: when someone orders this, here is exactly what to make. The cook studies the book until they know it by heart. Much more reliable than you shouting. But a recipe book can tell them what to do and never what it is supposed to taste like.",
+ pro:"You supply input and output pairs and the training run folds that pattern into the weights. More structured and more consistent than prompting, and it lets a smaller model punch above its size on your specific task. The burden shifts to you: the dataset has to be good and broad.",
+ goodK:"The same good food every time, without you in the room.",
+ goodP:"Consistency without prompt overhead at inference. A small tuned model can beat a far larger general one on a narrow domain, which is where the cost and latency wins come from.",
+ badK:"You have to write the whole book first, and anything weird that was not in the book, the cook has never seen.",
+ badP:"The onus is on the builder: high quality data, in enough volume that the model generalizes instead of overfitting a handful of examples. Edge cases you cannot anticipate cannot be put in the dataset, so they stay uncovered. In some fields, legal and medical among them, producing that data means paying experts, and that gets expensive fast."},
+{e:"\uD83D\uDC45",t:"Taste it and give a score",s:"No recipe. Just a verdict, over and over",name:"Reinforcement learning",
+ kid:"The cook makes something. You taste it and give it a score. They try again. You score again. You never once tell them the recipe, and yet after enough rounds they can make dishes you never wrote down, because they figured out what you mean by good.",
+ pro:"No dataset. You define a grader, let the model attempt the task, score the result and let that signal move the weights. Called the gold standard in this session, and the reason is that it encodes judgment rather than format, which means it reaches the cases no curriculum covers.",
+ goodK:"Works even for brand new problems nobody has a recipe for.",
+ goodP:"No labeled dataset required, which is decisive when the data is unavailable or costs a team of experts to create. Handles frontier cases: the one in a million input where nobody can write the answer in advance, but you can tell whether the answer worked.",
+ badK:"Slower, and it only works if you are genuinely good at tasting.",
+ badP:"Slower than supervised fine-tuning, and it moves the hard requirement onto you: you must be a reliable judge of the output and willing to spend the time in the loop. The whole method rests on the quality of the reward function, so a sloppy grader trains a model to be good at the wrong thing."}];
+
+function renderDoor(){
+ var row=document.getElementById("doorRow");
+ if(!row.children.length){
+  DOORS.forEach(function(d,i){
+   var b=document.createElement("button");
+   b.className="door";b.setAttribute("aria-pressed",i===S.door);
+   b.innerHTML='<span class="emoji">'+d.e+'</span><span class="dt">'+d.t+'</span><span class="ds">'+d.s+'</span>';
+   b.onclick=function(){S.door=i;renderDoor();snap();};
+   row.appendChild(b);
+  });
+ }else{[].forEach.call(row.children,function(c,i){c.setAttribute("aria-pressed",i===S.door);});}
+ var d=DOORS[S.door],k=S.mode==="kid";
+ document.getElementById("doorPanel").innerHTML=
+  '<span class="realname">'+d.name+'</span><h3>'+d.t+'</h3><p>'+(k?d.kid:d.pro)+'</p>'+
+  '<div class="twocol"><div class="good"><b>What you get</b>'+(k?d.goodK:d.goodP)+'</div>'+
+  '<div class="bad"><b>What it costs you</b>'+(k?d.badK:d.badP)+'</div></div>';
+}
+
+/* ---------- part 2: match ---------- */
+var PAIRS=[
+["Shouting instructions across the kitchen","The prompt you send with every request"],
+["The recipe book","The JSONL training file of input and output pairs"],
+["Tasting and scoring the plate","The reward function, also called the grader"],
+["Hiding a few orders to test them on later","The validation split"],
+["Saving the cook's skills after each practice round","A checkpoint"],
+["Teaching one cook just the dessert station","A LoRA adapter"]];
+function shuffled(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var rightOrder=shuffled(PAIRS.map(function(p,i){return i;}));
+function renderMatch(){
+ var L=document.getElementById("mLeft"),R=document.getElementById("mRight");
+ L.innerHTML="";R.innerHTML="";
+ PAIRS.forEach(function(p,i){
+  var b=document.createElement("button");b.className="chip"+(S.match.solved.indexOf(i)>=0?" done":"");
+  b.textContent=p[0];b.setAttribute("aria-pressed",S.match.pick===i);
+  b.onclick=function(){S.match.pick=(S.match.pick===i?null:i);renderMatch();snap();};
+  L.appendChild(b);
+ });
+ rightOrder.forEach(function(i){
+  var b=document.createElement("button");b.className="chip"+(S.match.solved.indexOf(i)>=0?" done":"");
+  b.textContent=PAIRS[i][1];
+  b.onclick=function(){
+   if(S.match.pick===null){document.getElementById("mStatus").textContent="Pick one on the left first.";return;}
+   if(S.match.pick===i){S.match.solved.push(i);S.match.pick=null;
+    document.getElementById("mStatus").innerHTML=S.match.solved.length===PAIRS.length?
+      '<span style="color:var(--green)">All six matched. You now speak both languages.</span>':
+      '<span style="color:var(--green)">Correct. '+(PAIRS.length-S.match.solved.length)+' to go.</span>';
+   }else{document.getElementById("mStatus").innerHTML='<span style="color:var(--amber)">Not that one. Try again.</span>';}
+   renderMatch();snap();
+  };
+  R.appendChild(b);
+ });
+}
+
+/* ---------- part 3: decision tree ---------- */
+var TREE={
+ start:{q:"Have you actually tried prompting it, and measured the result?",
+  sub:"Not guessed. Measured, against cases you chose in advance.",
+  a:[["No, not properly","leafPrompt"],["Yes, with real evals","bar"]]},
+ bar:{q:"Does it clear your quality bar on the hardest cases in your domain?",
+  sub:"You set the bar and the percentile. How critical the use case is decides how high it sits, and nobody outside your domain can set it for you.",
+  a:[["Yes, it clears it","leafShip"],["No, it falls short","data"]]},
+ data:{q:"Do you have a labeled dataset of real interactions?",
+  sub:"Weeks or months of actual inputs with the outputs you wish you had given.",
+  a:[["Yes, we have the data","leafSFT"],["No, or it is too thin","getdata"]]},
+ getdata:{q:"Can you get that data at a price you are willing to pay?",
+  sub:"In law or medicine this can mean hiring a team of experts to write it, which is exactly where this gets expensive.",
+  a:[["Yes, we can build it","leafBuild"],["No, too costly or impossible","grader"]]},
+ grader:{q:"Can you define a grader? Can you reliably score an answer once you see it?",
+  sub:"You do not need the answer in advance. You need to be able to judge the output, by rule, by metric or by expert eye.",
+  a:[["Yes, I know good when I see it","leafRL"],["No, not reliably","leafEval"]]},
+ leafPrompt:{v:"Start with prompting",t:"Do not boil the ocean. Prompt it, iterate continuously, and build the evals that tell you whether it is working. Models are already strong at a lot of things, and you can get very good results right away. You cannot know fine-tuning is needed until prompting has failed a measurement."},
+ leafShip:{v:"Ship it and keep iterating",t:"Prompting met the bar. Leave it there, keep iterating on the prompt, and spend your attention on monitoring instead. A training run that buys nothing you can measure is a cost with no return."},
+ leafSFT:{v:"Supervised fine-tuning on a strong open base",t:"Take a good state of the art open model, supply the labeled dataset, and measure against the benchmark you set. Do not train from scratch: pre-training is for labs with the expertise and a real need. Hold out a validation slice, watch the validation loss, and deploy the best checkpoint rather than the last one."},
+ leafBuild:{v:"Build the dataset, then fine-tune",t:"The data is the work, and it is worth doing properly. Quality dominates volume here. Aim for genuine coverage of your cases rather than a thousand near duplicates, then run supervised fine-tuning against a held-out slice."},
+ leafRL:{v:"Reinforcement learning with a grader",t:"You cannot write the answers but you can score them, which is exactly the condition reinforcement learning needs. Define the reward function carefully, because it is now the entire specification of what good means. Slower than supervised fine-tuning, and it is how you get world class on a narrow domain without a dataset."},
+ leafEval:{v:"Go back and define what good means",t:"No dataset and no grader means there is nothing to train toward. This is not a training problem yet, it is a definition problem. Go build the evaluation: pick the cases that matter, decide what a good answer looks like on each, and have experts score a sample by hand. That work produces either a dataset or a grader, and then you come back here."}
+};
+function renderTree(){
+ var node=S.tree.length?S.tree[S.tree.length-1].next:"start",n=TREE[node],el=document.getElementById("tree"),h="";
+ if(n.v){
+  h='<div class="verdict"><h3>'+n.v+'</h3><p style="margin:0">'+n.t+'</p></div>';
+ }else{
+  h='<div class="treeq">'+n.q+'</div><div class="treesub">'+n.sub+'</div><div class="treebtns">';
+  n.a.forEach(function(a,i){h+='<button data-go="'+a[1]+'" data-lbl="'+a[0].replace(/"/g,"&quot;")+'">'+a[0]+'</button>';});
+  h+='</div>';
+ }
+ if(S.tree.length){
+  h+='<div class="crumbs">';S.tree.forEach(function(s){h+='<span>'+s.lbl+'</span>';});h+='</div>';
+  h+='<button class="restart">Start over</button>';
+ }
+ el.innerHTML=h;
+ [].forEach.call(el.querySelectorAll("[data-go]"),function(b){
+  b.onclick=function(){S.tree.push({lbl:b.getAttribute("data-lbl"),next:b.getAttribute("data-go")});renderTree();snap();};
+ });
+ var r=el.querySelector(".restart");
+ if(r)r.onclick=function(){S.tree=[];renderTree();snap();};
+}
+
+/* ---------- part 4: reasons + calculator ---------- */
+var REASONS=[
+{n:"Reason one",h:"Better answers",
+ kid:"The obvious one. The model is not good enough at your particular job yet, so you teach it.",
+ pro:"Response quality on a domain where a general model is not optimized out of the box. This is the reason everyone thinks of, and it is not the most common one in practice."},
+{n:"Reason two",h:"A much smaller bill",
+ kid:"Big models cost a lot to run. If your job is narrow, a small trained model can do it just as well for far less money.",
+ pro:"Driving down inference cost. Frontier models are excellent and expensive. If your queries live in a narrow domain, a tuned 8B class model can match them on that domain, and you are no longer paying trillion parameter rates for every request."},
+{n:"Reason three",h:"Speed",
+ kid:"A smaller cook is a faster cook. If something has to answer instantly, small and well trained beats big and slow.",
+ pro:"Latency, which matters most where a model is an agent orchestrator or a router. A 500B model as a router makes the user wait on every hop. A tuned 2B model routes in a fraction of the time, and routing is a task a small model can be taught with few examples."},
+{n:"Reason four",h:"You can keep the base model",
+ kid:"Instead of retraining the whole cook, you teach them one extra skill you can clip on and take off.",
+ pro:"Low rank adaptation stays popular because you train and serve a small adapter instead of modifying the base weights, so one base model serves many tuned behaviors. Quantized LoRA pushes the memory and cost down further."}];
+function renderReasons(){
+ document.getElementById("reasonRow").innerHTML=REASONS.map(function(r){
+  return '<div class="reason"><div class="n">'+r.n+'</div><h4>'+r.h+'</h4><p>'+(S.mode==="kid"?r.kid:r.pro)+'</p></div>';
+ }).join("");
+}
+var SIZES=[{l:"~8B",rate:0.5,note:"Small enough to serve cheaply and fast. The size most routing, classification and narrow domain work lands on."},
+{l:"~35B",rate:2.5,note:"The middle ground named in the session as the kind of model customers tune instead of reaching for a trillion parameter one."},
+{l:"~70B",rate:5,note:"Heavier. Worth it when the task genuinely needs the reasoning headroom and you have measured that it does."},
+{l:"Frontier class",rate:10,note:"Top of the quoted range. At this size, ask hard whether a tuned smaller model clears your bar instead."}];
+function renderSizes(){
+ var row=document.getElementById("sizeRow");
+ if(!row.children.length){SIZES.forEach(function(s,i){
+  var b=document.createElement("button");b.textContent=s.l;
+  b.onclick=function(){S.size=i;renderSizes();calc();snap();};row.appendChild(b);});}
+ [].forEach.call(row.children,function(c,i){c.setAttribute("aria-pressed",i===S.size);});
+}
+function calc(){
+ var tk=S.tok,r=SIZES[S.size].rate,cost=tk*r;
+ document.getElementById("tokOut").textContent=tk.toFixed(1)+" million tokens";
+ document.getElementById("costOut").textContent="$"+(cost<10?cost.toFixed(2):Math.round(cost).toLocaleString());
+ document.getElementById("costNote").innerHTML=SIZES[S.size].note+
+  (tk>30?' <b style="color:var(--amber)">At this dataset size, check that the extra data is adding coverage and not duplicates.</b>':"");
+}
+document.getElementById("tok").oninput=function(){S.tok=parseFloat(this.value);calc();snap();};
+
+/* ---------- part 5: dataset ---------- */
+function renderJsonl(){
+ document.getElementById("jsonlBox").innerHTML=
+ '<div class="p">// one sample per line, and the list can run to gigabytes</div>'+
+ '{<span class="k">"messages"</span>: [{<span class="k">"role"</span>:<span class="s">"system"</span>, <span class="k">"content"</span>:<span class="s">"You are a triage assistant. Answer in two sentences. Never guess a policy number."</span>},\n'+
+ '              {<span class="k">"role"</span>:<span class="s">"user"</span>, <span class="k">"content"</span>:<span class="s">"my card got declined twice at the pump"</span>},\n'+
+ '              {<span class="k">"role"</span>:<span class="s">"assistant"</span>, <span class="k">"content"</span>:<span class="s">"That is usually a pre-authorization hold rather than a decline. Try paying inside, and I can check the hold on your account."</span>}]}\n'+
+ '{<span class="k">"messages"</span>: [{<span class="k">"role"</span>:<span class="s">"system"</span>, <span class="k">"content"</span>:<span class="s">"You are a triage assistant. Answer in two sentences. Never guess a policy number."</span>},\n'+
+ '              {<span class="k">"role"</span>:<span class="s">"user"</span>, <span class="k">"content"</span>:<span class="s">"whats my policy number"</span>},\n'+
+ '              {<span class="k">"role"</span>:<span class="s">"assistant"</span>, <span class="k">"content"</span>:<span class="s">"I cannot look that up here. It is on the first page of your statement, and support can confirm it with you directly."</span>}]}\n'+
+ '<div class="p">// sample content, written for this lesson</div>';
+}
+document.getElementById("split").oninput=function(){S.split=parseInt(this.value,10);splitUI();snap();};
+function splitUI(){
+ var t=S.split,v=100-t;
+ document.getElementById("splitOut").textContent=t+" / "+v;
+ document.getElementById("sbTrain").style.width=t+"%";
+ document.getElementById("sbVal").style.width=v+"%";
+ document.getElementById("sbTrain").textContent=t>14?"train "+t+"%":"";
+ document.getElementById("sbVal").textContent=v>14?"val "+v+"%":"";
+}
+
+/* ---------- part 6: loss curve ---------- */
+function renderLoss(){
+ var n=12,W=600,H=230,pad=26,ep=S.ep;
+ var tr=[],va=[],best=0,bestv=99;
+ for(var i=0;i<n;i++){
+  tr.push(1.9*Math.exp(-0.42*i)+0.07);
+  var v=1.9*Math.exp(-0.55*i)+0.16+0.028*Math.pow(Math.max(0,i-3.2),1.85);
+  va.push(v); if(v<bestv){bestv=v;best=i;}
+ }
+ var maxY=2.1;
+ function X(i){return pad+(W-pad*2)*(i/(n-1));}
+ function Y(v){return H-pad-(H-pad*2)*(v/maxY);}
+ function path(arr,upto){var d="";for(var i=0;i<=upto;i++){d+=(i?"L":"M")+X(i).toFixed(1)+" "+Y(arr[i]).toFixed(1);}return d;}
+ var upto=ep-1,s="";
+ s+='<line x1="'+pad+'" y1="'+(H-pad)+'" x2="'+(W-pad)+'" y2="'+(H-pad)+'" stroke="var(--line)" stroke-width="1.5"/>';
+ s+='<line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(H-pad)+'" stroke="var(--line)" stroke-width="1.5"/>';
+ s+='<text x="'+(pad+4)+'" y="'+(pad+2)+'" font-size="11" fill="var(--mute)">loss</text>';
+ s+='<text x="'+(W-pad)+'" y="'+(H-pad+16)+'" font-size="11" fill="var(--mute)" text-anchor="end">epochs</text>';
+ if(upto>=best&&best<=upto){
+  s+='<line x1="'+X(best)+'" y1="'+pad+'" x2="'+X(best)+'" y2="'+(H-pad)+'" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+  s+='<circle cx="'+X(best)+'" cy="'+Y(va[best])+'" r="5" fill="var(--green)"/>';
+ }
+ s+='<path d="'+path(tr,upto)+'" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/>';
+ s+='<path d="'+path(va,upto)+'" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>';
+ s+='<circle cx="'+X(upto)+'" cy="'+Y(tr[upto])+'" r="4.5" fill="var(--amber)"/>';
+ s+='<circle cx="'+X(upto)+'" cy="'+Y(va[upto])+'" r="4.5" fill="var(--blue)"/>';
+ document.getElementById("lossSvg").innerHTML=s;
+ document.getElementById("epOut").textContent=ep;
+ var dg=document.getElementById("lossDiag"),k=S.mode==="kid";
+ if(ep<=2){dg.className="diag d-ok";dg.textContent=k?"Both lines are dropping fast. The cook is learning. Keep going.":"Both losses falling steeply. Still underfit, more passes are warranted.";}
+ else if(ep<=best+1){dg.className="diag d-ok";dg.textContent=k?"Still good. Both lines going down means real learning, not memorizing.":"Training and validation loss both improving. The model is still generalizing. This region is where your best checkpoint lives.";}
+ else{dg.className="diag d-warn";dg.textContent=k?"Look at the blue line. It turned around and is going back up. The cook has started memorizing the practice orders instead of learning to cook. Go back to the green save.":"Validation loss has turned upward while training loss keeps falling. That divergence is overfitting. Deploy the checkpoint at the green marker, epoch "+(best+1)+", not the final step.";}
+}
+document.getElementById("ep").oninput=function(){S.ep=parseInt(this.value,10);renderLoss();snap();};
+
+/* ---------- part 7: knobs ---------- */
+var KNOBS=[
+{i:"\uD83C\uDFCE\uFE0F",car:"The accelerator",h:"Learning rate",
+ kid:"How big a change the model makes each time it learns something. Too small and it crawls. Too big and it swerves right past the answer.",
+ pro:"How far the weights move per update. Too low and the run takes forever to converge, too high and it overshoots the minimum and destabilizes. The single most consequential knob, and the one most worth leaving on auto until you have a reason."},
+{i:"\uD83D\uDD01",car:"How many laps",h:"Epochs",
+ kid:"How many times the model reads the whole book. Each pass can make it better, until it starts memorizing instead.",
+ pro:"Complete passes over the dataset. Each pass can improve the model, and each additional one raises overfitting risk. This is the dial you were just moving on the loss curve above."},
+{i:"\uD83D\uDCE6",car:"Passengers per trip",h:"Batch size",
+ kid:"How many examples the model looks at together before it updates what it knows.",
+ pro:"Samples per gradient update. Interacts directly with learning rate and with memory headroom, which is part of why a managed platform setting both for you is a real convenience."},
+{i:"\uD83D\uDD27",car:"Manufacturer settings",h:"Auto",
+ kid:"Most of the time, you let the kitchen pick these for you. That is fine. Really.",
+ pro:"A curated per-model default set, which is the whole argument for onboarding models one at a time rather than offering all of Hugging Face. Getting a given model to tune reliably at all is real work, and inheriting that work is worth more than tweaking it on day one."}];
+function renderKnobs(){
+ document.getElementById("knobRow").innerHTML=KNOBS.map(function(k){
+  return '<div class="knob"><div class="icon">'+k.i+'</div><div class="car">'+k.car+'</div><h4>'+k.h+'</h4><p>'+(S.mode==="kid"?k.kid:k.pro)+'</p></div>';
+ }).join("");
+}
+
+/* ---------- part 8: wordle ---------- */
+var WORDS=["LEARN","MODEL","TRAIN","GRADE","TOKEN","BATCH","TUNED"];
+var TARGET=WORDS[Math.floor(Math.random()*WORDS.length)];
+function scoreGuess(g,t){
+ var res=["x","x","x","x","x"],pool={},i;
+ for(i=0;i<5;i++){if(g[i]===t[i]){res[i]="g";}else{pool[t[i]]=(pool[t[i]]||0)+1;}}
+ for(i=0;i<5;i++){if(res[i]!=="g"&&pool[g[i]]){res[i]="y";pool[g[i]]--;}}
+ return res;
+}
+function renderW(){
+ var g=document.getElementById("wGrid"),h="";
+ for(var r=0;r<6;r++){
+  h+='<div class="grow">';
+  for(var c=0;c<5;c++){
+   var gu=S.wGuesses[r];
+   if(gu){var sc=scoreGuess(gu,TARGET);h+='<div class="cell '+sc[c]+'">'+gu[c]+'</div>';}
+   else{h+='<div class="cell"></div>';}
+  }
+  h+='</div>';
+ }
+ g.innerHTML=h;
+ var won=S.wGuesses.indexOf(TARGET)>=0,over=won||S.wGuesses.length>=6;
+ document.getElementById("wBtn").disabled=over;
+ document.getElementById("wIn").disabled=over;
+ var rb=document.getElementById("wReward");
+ if(!S.wGuesses.length){rb.innerHTML='<span class="p">// the grader has not scored an episode yet</span>';return;}
+ var attempts=S.wGuesses.length;
+ var reward=won?1:(over?0:null);
+ var lines='<span class="p">// what a grader emits for this episode</span>\n';
+ lines+='episode.guesses   = '+attempts+'\n';
+ lines+='episode.solved    = '+(won?"true":(over?"false":"in progress"))+'\n';
+ lines+='episode.valid     = true   <span class="p">// five letters, well formed</span>\n';
+ lines+='reward            = '+(reward===null?'<span class="p">pending</span>':'<b style="color:'+(reward?"var(--green)":"var(--amber)")+'">'+reward.toFixed(1)+'</b>')+'\n';
+ if(over){lines+='<span class="p">// one point for solving it, zero for getting stuck.\n// that single number is the entire teaching signal.</span>';}
+ rb.innerHTML=lines;
+ if(won)document.getElementById("wMsg").innerHTML='<span style="color:var(--green)">Solved in '+attempts+'. The grader hands back a reward of 1, and that number is all the model gets. No explanation, no recipe.</span>';
+ else if(over)document.getElementById("wMsg").innerHTML='<span style="color:var(--amber)">The word was '+TARGET+'. Reward 0. A base model fails plenty of these too, which is exactly why you train against the grader.</span>';
+}
+document.getElementById("wForm").onsubmit=function(e){
+ e.preventDefault();
+ var el=document.getElementById("wIn"),v=(el.value||"").toUpperCase().replace(/[^A-Z]/g,"");
+ if(v.length!==5){document.getElementById("wMsg").textContent="Needs to be exactly five letters.";return;}
+ S.wGuesses.push(v);el.value="";
+ if(S.wGuesses.indexOf(TARGET)<0&&S.wGuesses.length<6)document.getElementById("wMsg").textContent="Green is right place, yellow is right letter wrong place. "+(6-S.wGuesses.length)+" tries left.";
+ renderW();snap();
+};
+
+/* ---------- part 9: triggers ---------- */
+var TRIGS=[
+{h:"Your evals drifted",
+ kid:"You keep checking the food. One day the scores slip a little. That slip is your alarm bell.",
+ pro:"Called the most important trigger. Keep measuring quality and inference performance after deployment, and wire a rule based or automated check so that a drop, accuracy going from 90 to 88 was the example given, fires a retraining job rather than waiting for someone to notice.",
+ more:"This is why the evaluation work comes first. Without a measured baseline there is no such thing as degradation, only vibes."},
+{h:"Fresh data arrived",
+ kid:"The world changed, so the book is out of date.",
+ pro:"In fast moving fields the data itself is the reason. Financial services was the example: with price data landing every hour, a model trained a month ago is describing a world that no longer exists, and some customers retrain continuously.",
+ more:"The question to ask is how fast your domain actually moves. Most do not move hourly, and pretending otherwise just burns budget."},
+{h:"It is simply Tuesday",
+ kid:"You have the time and the money, so you just practice every week whether or not anything went wrong.",
+ pro:"A cron job on a weekly cadence, with no triggering signal at all. If you have the compute and the budget, you iterate and shave off issues week by week. An emerging variant: give a long running agent a weekly budget and an objective to hill climb the score, even by a tenth of a percent.",
+ more:"This only makes sense once the eval harness is trustworthy. Automated hill climbing against a bad metric optimizes the wrong thing faster."},
+{h:"A new base model dropped",
+ kid:"A better cook just graduated. Worth seeing what they can do with your book.",
+ pro:"Think of fine-tuning as three inputs: the data, the compute and the model. Change any one and it is worth revisiting. Reuse the same scripts and the same dataset against the new version, and treat it as an experiment where the model version is the only variable.",
+ more:"You will not always get a better result, since the new model may want different hyperparameters. That is precisely why you track it as an experiment and look at the delta rather than assuming the newer one wins."},
+{h:"Your competitors did not stop",
+ kid:"Everyone else is practicing too. Standing still means falling behind.",
+ pro:"Every competitor in your domain is also improving their model. Even if you choose not to, they will keep chipping away, and customers eventually notice that someone else does this better. A signal that users are moving to another product is itself a retraining trigger.",
+ more:"Treat this as a reason to keep a cadence rather than a reason to panic. The cost of a weekly tuning run is small next to the cost of a quarter spent catching up."}];
+function renderTrigs(){
+ var row=document.getElementById("trigRow");
+ row.innerHTML=TRIGS.map(function(t,i){
+  return '<button class="trig" data-i="'+i+'" aria-expanded="'+(S.trig[i]?"true":"false")+'">'+
+   '<div class="num">'+(i+1)+'</div><h4>'+t.h+'</h4><div class="body">'+(S.mode==="kid"?t.kid:t.pro)+'</div>'+
+   '<div class="more">'+t.more+'</div><div class="tap">'+(S.trig[i]?"Tap to close":"Tap for the caveat")+'</div></button>';
+ }).join("");
+ [].forEach.call(row.children,function(b){
+  b.onclick=function(){var i=b.getAttribute("data-i");S.trig[i]=!S.trig[i];renderTrigs();snap();};
+ });
+}
+
+/* ---------- part 10: quiz ---------- */
+var QUIZ=[
+{q:"You have a narrow task, 300 clean examples and a model that has never seen your domain. What do you do first?",
+ o:["Fine-tune on the 300 examples","Prompt it and measure the result against chosen cases","Start a pre-training run","Go straight to reinforcement learning"],a:1,
+ e:"Start with prompting. Do not boil the ocean. You cannot know that training is needed until prompting has failed a measurement you set in advance, and models are already strong at a great many tasks."},
+{q:"What does a reward function give you that a dataset cannot?",
+ o:["Lower inference cost","A smaller model","Judgment on cases nobody wrote down in advance","Faster training"],a:2,
+ e:"The reward conveys the taste. A dataset can only cover the cases someone anticipated and wrote out. A grader can score an output on an input nobody predicted, which is why reinforcement learning reaches the frontier cases."},
+{q:"Why hold back part of your dataset instead of training on all of it?",
+ o:["To save money on tokens","To check it generalized instead of memorizing","Because the platform requires it","To keep the training run short"],a:1,
+ e:"Held-out data is your only evidence of generalization. You already know the right answers for that slice, so you can ask the model and compare. Without it, a model that simply memorized looks identical to one that learned."},
+{q:"Training loss keeps falling while validation loss has started rising. What is happening, and what do you ship?",
+ o:["Learning nicely, ship the final step","Overfitting, ship the checkpoint at the validation minimum","Underfitting, train much longer","The grader is broken, rewrite it"],a:1,
+ e:"That divergence is the textbook signature of overfitting. The model is memorizing the training set. Checkpoints exist exactly for this: deploy the snapshot from the validation minimum rather than whatever the last step produced."},
+{q:"You are tuning a 2B model to route agent requests instead of using a 500B one. What is the main thing you are buying?",
+ o:["Better reasoning","Latency, and cost alongside it","A larger context window","Fewer hallucinations"],a:1,
+ e:"Routing is a task a small model can be taught with few examples, and the user waits on every hop. A tuned small model answers in a fraction of the time, with the inference bill falling as a bonus."},
+{q:"Which of these is the weakest reason to fine-tune?",
+ o:["To change the model's behavior","To lock in a specific output format","To teach the model new facts","To cut inference cost on a narrow domain"],a:2,
+ e:"Fine-tuning is for behavior, format and style. Facts are the wrong job for it: they change, they are better retrieved than baked in, and training them into weights is an expensive way to get a brittle result."},
+{q:"A new version of your base model is released. What does that mean for your tuned model?",
+ o:["Nothing, your adapter still works","It is a retraining trigger, since one of the three inputs changed","You must rebuild the dataset from scratch","You should wait a full quarter before touching it"],a:1,
+ e:"Fine-tuning takes data, compute and a model. Change any one and it is worth revisiting. Reuse the same scripts and dataset, treat the model version as the only variable, and look at the delta. You will not always win, because the new model may want different hyperparameters."},
+{q:"Accuracy on your deployed summarizer slipped with no change to your code, your data pipeline or your model. The likeliest cause?",
+ o:["The GPUs degraded","Real world traffic and user preferences shifted","The checkpoint corrupted","The validation split was wrong"],a:1,
+ e:"Nothing about the model changed. The distribution of inputs did, along with the preferences attached to good output. The example given was readers gradually wanting shorter and more decisive summaries. Your metric reports that as degradation, but the job moved, not the model."}];
+function renderQuiz(){
+ var box=document.getElementById("quizBox");
+ box.innerHTML=QUIZ.map(function(q,i){
+  var picked=S.quiz[i],ans=picked!==undefined;
+  var h='<div class="q'+(ans?" answered":"")+'"><div class="qt">'+(i+1)+". "+q.q+'</div>';
+  q.o.forEach(function(o,j){
+   var cls="opt";
+   if(ans){if(j===q.a)cls+=" right";else if(j===picked)cls+=" wrong";}
+   h+='<button class="'+cls+'" data-q="'+i+'" data-o="'+j+'"'+(ans?" disabled":"")+'>'+o+'</button>';
+  });
+  h+='<div class="exp"><b>'+(ans&&picked===q.a?"Right. ":"")+'</b>'+q.e+'</div></div>';
+  return h;
+ }).join("");
+ [].forEach.call(box.querySelectorAll(".opt"),function(b){
+  b.onclick=function(){S.quiz[b.getAttribute("data-q")]=parseInt(b.getAttribute("data-o"),10);renderQuiz();snap();};
+ });
+ var done=0,right=0;
+ for(var k in S.quiz){if(S.quiz.hasOwnProperty(k)){done++;if(S.quiz[k]===QUIZ[k].a)right++;}}
+ document.getElementById("scoreTxt").textContent=right+" of "+QUIZ.length;
+ document.getElementById("scoreBar").style.width=(right/QUIZ.length*100)+"%";
+ var note=document.getElementById("scoreNote");
+ if(!done)note.textContent="Answer a question to begin.";
+ else if(done<QUIZ.length)note.textContent=done+" answered, "+(QUIZ.length-done)+" to go.";
+ else if(right===QUIZ.length)note.textContent="All eight. You could run this session yourself.";
+ else if(right>=6)note.textContent="Solid. Reread the ones you missed, the reasoning is open underneath each.";
+ else note.textContent="Worth another pass through parts 1, 3 and 6.";
+}
+
+/* ---------- part 12: glossary ---------- */
+var GLOSS=[
+["Token","The unit training and inference are both billed in. Roughly a word chunk. The example job in the session churned 5.9 million of them."],
+["JSONL","One JSON object per line. The usual training file format, shaped like a chat exchange: system prompt, input, output."],
+["Sample","One line of that file. One input, one output, one system prompt."],
+["Epoch","One complete pass over the dataset. More passes can improve the model and raise overfitting risk."],
+["Learning rate","How far the weights move per update. The accelerator pedal."],
+["Loss","The error signal a training run reports. Lower is better, and it is not the same thing as an eval."],
+["Validation loss","Loss measured on data held out of training. When it turns up while training loss falls, you are overfitting."],
+["Checkpoint","An intermediate model snapshot saved during the run. What lets you deploy the best version rather than the last."],
+["LoRA","Low rank adaptation. Train a small adapter instead of the full base weights, so one base model can serve many behaviors."],
+["QLoRA","Quantized LoRA. The same idea on a shrunk model, so it fits in less memory and costs less."],
+["Quantization","Shrinking a model so it needs less memory, and therefore less money, to train or serve."],
+["SFT","Supervised fine-tuning. Learning from labeled input and output pairs. The recipe book."],
+["RL","Reinforcement learning. Learning from a score on its own output. The taste test."],
+["Grader","The function that scores an output. In reinforcement learning it is the whole specification of what good means."],
+["Sampler","The part of the loop that lets the model attempt the task so there is something to grade."],
+["Distillation","Using a stronger model to produce your training data. Not a rival to the above, a question about where the data came from."],
+["Experiment tracking","Keeping the metrics, configs and lineage of every run in one place, so you can compare them and decide what reaches production. MLflow was the tool named."]];
+function renderGloss(){
+ document.getElementById("glossBox").innerHTML=GLOSS.map(function(g){
+  return '<div class="gitem"><b>'+g[0]+'</b><span>'+g[1]+'</span></div>';
+ }).join("");
+}
+document.getElementById("copyGloss").onclick=function(){
+ var txt="FINE-TUNING CHEAT SHEET\n\n"+GLOSS.map(function(g){return g[0]+": "+g[1];}).join("\n\n");
+ var btn=this;
+ try{navigator.clipboard.writeText(txt).then(function(){btn.textContent="Copied";setTimeout(function(){btn.textContent="Copy the cheat sheet";},1800);},
+  function(){btn.textContent="Could not copy, select the text above instead";});}
+ catch(e){btn.textContent="Could not copy, select the text above instead";}
+};
+
+/* ---------- export rows ---------- */
+addEventListener("claude:export",function(e){
+ try{e.detail.setRows("#glossBox",GLOSS.map(function(g){return {Term:g[0],Meaning:g[1]};}));}catch(_){}
+});
+
+/* ---------- hot reload state ---------- */
+function snap(){try{self.claude&&self.claude.hot&&self.claude.hot.snapshot(function(){return S;});}catch(e){}}
+function start(d){
+ if(d&&d.mode){for(var k in d){if(d.hasOwnProperty(k))S[k]=d[k];}}
+ document.getElementById("tok").value=S.tok;
+ document.getElementById("split").value=S.split;
+ document.getElementById("ep").value=S.ep;
+ document.getElementById("wIn").value="";
+ setMode(S.mode);
+ renderMatch();renderTree();renderSizes();calc();renderJsonl();splitUI();renderLoss();renderW();renderQuiz();renderGloss();
+ snap();
+}
+if(self.claude&&self.claude.hot&&self.claude.hot.ready){self.claude.hot.ready(start);}else{start({});}
+})();
+</script>
+</body>
+</html>
