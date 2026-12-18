@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Doodle Lab: Teach a Computer to Edit Your Videos</title>
+<style>
+:root{
+  --paper:#FBF7F0;
+  --paper-2:#FFFDF8;
+  --ink:#16120E;
+  --ink-soft:#4A423A;
+  --ink-faint:#857A6D;
+  --line:#D9CFC0;
+  --coral:#D8451F;
+  --coral-soft:#FDEAE4;
+  --teal:#136B5E;
+  --teal-soft:#E2F1EE;
+  --sun:#F2B705;
+  --sun-soft:#FFF4D1;
+  --violet:#5A3FA8;
+  --violet-soft:#EEE9FB;
+  --shadow:0 2px 0 var(--line), 0 10px 24px -14px rgba(22,18,14,.45);
+  --radius:14px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:ui-serif,Georgia,"Iowan Old Style","Palatino Linotype",serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+  font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(var(--line) 1px, transparent 1px);
+  background-size:26px 26px;background-attachment:fixed;
+}
+img,svg{max-width:100%}
+h1,h2,h3,h4{line-height:1.15;letter-spacing:-.015em;margin:0 0 .5rem}
+h2{font-size:clamp(1.6rem,3.4vw,2.3rem)}
+h3{font-size:1.22rem}
+h4{font-size:1.02rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-faint);font-weight:700}
+p{margin:0 0 1rem}
+a{color:var(--coral)}
+code,kbd{font-family:var(--mono);font-size:.86em;background:var(--sun-soft);border:1px solid var(--line);border-radius:5px;padding:.08em .34em}
+hr{border:0;border-top:2px dashed var(--line);margin:2.4rem 0}
+ul,ol{margin:0 0 1rem;padding-left:1.25rem}
+li{margin:.3rem 0}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;background:rgba(251,247,240,.93);
+  backdrop-filter:saturate(1.3) blur(8px);border-bottom:2px solid var(--line);
+}
+.topbar-in{max-width:980px;margin:0 auto;padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1rem;display:flex;align-items:center;gap:9px;margin-right:auto}
+.brand .dot{width:20px;height:20px;border-radius:50%;background:var(--coral);display:inline-block;position:relative;flex:none}
+.brand .dot::after{content:"";position:absolute;inset:5px 5px auto auto;width:6px;height:6px;border-radius:50%;background:var(--paper)}
+.switch{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper-2)}
+.switch button{
+  font:inherit;font-weight:700;font-size:.82rem;border:0;background:transparent;color:var(--ink-soft);
+  padding:.42rem .8rem;cursor:pointer;white-space:nowrap
+}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.progress-chip{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--ink-soft)}
+.bar{width:110px;height:9px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper-2)}
+.bar i{display:block;height:100%;width:0%;background:var(--teal);transition:width .35s ease}
+
+/* ---------- hero ---------- */
+.hero{padding:46px 0 22px;position:relative}
+.kicker{font-family:var(--mono);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--coral);font-weight:700;margin-bottom:.7rem}
+.hero h1{font-size:clamp(2.1rem,6vw,3.5rem);font-weight:800;max-width:17ch}
+.hero .lede{font-size:clamp(1.05rem,2.2vw,1.3rem);max-width:60ch;color:var(--ink-soft)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.badge{font-size:.78rem;font-weight:700;border:2px solid var(--ink);border-radius:999px;padding:.3rem .7rem;background:var(--paper-2)}
+.badge.c{background:var(--coral-soft)}
+.badge.t{background:var(--teal-soft)}
+.badge.s{background:var(--sun-soft)}
+.badge.v{background:var(--violet-soft)}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--paper-2);border:2px solid var(--ink);border-radius:var(--radius);
+  padding:20px 22px;box-shadow:var(--shadow);margin:18px 0;
+}
+.card.tint-c{background:var(--coral-soft)}
+.card.tint-t{background:var(--teal-soft)}
+.card.tint-s{background:var(--sun-soft)}
+.card.tint-v{background:var(--violet-soft)}
+.card.flat{box-shadow:none;border-width:2px;border-style:dashed}
+.grid{display:grid;gap:14px}
+@media(min-width:720px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
+
+/* ---------- section scaffolding ---------- */
+section.part{padding:34px 0 10px;border-top:3px solid var(--ink);margin-top:34px}
+section.part:first-of-type{border-top:0}
+.part-no{
+  display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;
+  border:3px solid var(--ink);border-radius:50%;font-weight:800;font-size:1.1rem;background:var(--sun);
+  transform:rotate(-4deg)
+}
+.part-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:.4rem}
+.part-head h2{margin:0}
+.part-sub{font-family:var(--mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);font-weight:700;margin:.25rem 0 1rem}
+
+/* ---------- mode layers ---------- */
+.layer{border-left:5px solid var(--line);padding:2px 0 2px 16px;margin:0 0 16px}
+.layer h4{margin-bottom:.35rem}
+.layer.kid{border-left-color:var(--sun)}
+.layer.pro{border-left-color:var(--violet)}
+body.mode-kid .layer.pro{display:none}
+body.mode-pro .layer.kid{display:none}
+body.mode-both .layer{display:block}
+
+/* ---------- quote ---------- */
+.quote{
+  font-family:var(--serif);font-size:1.06rem;border-left:5px solid var(--coral);
+  background:var(--paper-2);padding:12px 16px;margin:14px 0;border-radius:0 10px 10px 0
+}
+.quote .src{display:block;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-faint);margin-top:.5rem;font-weight:700}
+
+/* ---------- checkpoint ---------- */
+.checkpoint{
+  display:flex;gap:12px;align-items:flex-start;border:2px dashed var(--teal);background:var(--teal-soft);
+  border-radius:12px;padding:12px 15px;margin:18px 0
+}
+.checkpoint input{width:22px;height:22px;accent-color:var(--teal);margin-top:2px;flex:none;cursor:pointer}
+.checkpoint label{font-weight:600;cursor:pointer}
+.checkpoint .tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);font-weight:700;display:block}
+
+/* ---------- panels / comic ---------- */
+.strip{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0}
+.panel{
+  border:2px solid var(--ink);border-radius:10px;background:var(--paper-2);padding:12px;cursor:pointer;
+  text-align:left;font:inherit;color:inherit;position:relative;transition:transform .15s ease, box-shadow .15s ease
+}
+.panel:hover,.panel:focus-visible{transform:translateY(-3px);box-shadow:var(--shadow);outline:none}
+.panel .n{font-family:var(--mono);font-size:.7rem;color:var(--coral);font-weight:700}
+.panel .t{font-weight:800;font-size:.95rem;display:block;margin:.2rem 0}
+.panel .d{font-size:.84rem;color:var(--ink-soft);display:none}
+.panel[aria-expanded="true"]{background:var(--sun-soft)}
+.panel[aria-expanded="true"] .d{display:block}
+
+/* ---------- interactive widgets ---------- */
+.widget{border:3px solid var(--ink);border-radius:var(--radius);background:var(--paper-2);margin:20px 0;overflow:hidden}
+.widget-head{background:var(--ink);color:var(--paper);padding:9px 16px;font-weight:800;font-size:.9rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.widget-head .pill{font-family:var(--mono);font-size:.68rem;background:var(--sun);color:var(--ink);border-radius:999px;padding:.12rem .5rem;font-weight:700;letter-spacing:.06em}
+.widget-body{padding:16px}
+.btn{
+  font:inherit;font-weight:700;font-size:.9rem;border:2px solid var(--ink);background:var(--paper-2);
+  border-radius:10px;padding:.5rem .9rem;cursor:pointer;box-shadow:0 2px 0 var(--ink);transition:transform .08s
+}
+.btn:active{transform:translateY(2px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--coral);color:#fff}
+.btn.ghost{box-shadow:none;border-style:dashed}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.opt{
+  display:block;width:100%;text-align:left;font:inherit;border:2px solid var(--line);background:var(--paper);
+  border-radius:10px;padding:.6rem .8rem;margin:.4rem 0;cursor:pointer
+}
+.opt:hover{border-color:var(--ink)}
+.opt.right{border-color:var(--teal);background:var(--teal-soft)}
+.opt.wrong{border-color:var(--coral);background:var(--coral-soft)}
+.feedback{margin-top:.6rem;font-size:.92rem;padding:.6rem .8rem;border-radius:10px;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:var(--teal-soft);border:2px solid var(--teal)}
+.feedback.no{background:var(--coral-soft);border:2px solid var(--coral)}
+label.field{display:block;font-size:.82rem;font-weight:700;color:var(--ink-soft);margin:.7rem 0 .2rem}
+input[type=number],input[type=text],select,textarea{
+  font:inherit;font-size:.92rem;width:100%;border:2px solid var(--line);border-radius:9px;
+  padding:.45rem .6rem;background:var(--paper);color:var(--ink)
+}
+input[type=range]{width:100%;accent-color:var(--coral)}
+textarea{font-family:var(--mono);font-size:.82rem;line-height:1.5;min-height:160px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:.4rem 0 .2rem}
+.chip{
+  font:inherit;font-size:.82rem;font-weight:600;border:2px solid var(--line);background:var(--paper);
+  border-radius:999px;padding:.3rem .7rem;cursor:pointer
+}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.readout{font-family:var(--mono);font-size:.84rem;background:var(--ink);color:#F6EFE4;border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre-wrap}
+.statrow{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:12px 0}
+.stat{border:2px solid var(--ink);border-radius:10px;padding:8px 10px;background:var(--paper)}
+.stat b{display:block;font-size:1.3rem;line-height:1.1}
+.stat span{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-faint);font-weight:700}
+.turnbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-family:var(--mono);font-size:.74rem}
+.turnbar .lbl{width:58px;flex:none;color:var(--ink-faint)}
+.turnbar .track{flex:1;height:16px;background:var(--paper);border:2px solid var(--line);border-radius:4px;display:flex;overflow:hidden}
+.turnbar .in{background:var(--teal)}
+.turnbar .out{background:var(--coral)}
+.legend{display:flex;gap:14px;font-size:.76rem;font-weight:700;margin:8px 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:12px 0}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-faint)}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+
+details.fold{border:2px solid var(--line);border-radius:10px;padding:0;margin:10px 0;background:var(--paper-2)}
+details.fold>summary{cursor:pointer;padding:.6rem .9rem;font-weight:700;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"+ ";color:var(--coral);font-weight:800}
+details.fold[open]>summary::before{content:"- "}
+details.fold .inner{padding:0 .9rem .7rem}
+
+.callout{border:2px solid var(--ink);border-left-width:9px;border-radius:10px;padding:12px 15px;margin:16px 0;background:var(--paper-2)}
+.callout.warn{border-left-color:var(--coral);background:var(--coral-soft)}
+.callout.tip{border-left-color:var(--teal);background:var(--teal-soft)}
+.callout.money{border-left-color:var(--sun);background:var(--sun-soft)}
+.callout.safe{border-left-color:var(--violet);background:var(--violet-soft)}
+.callout b.h{display:block;font-size:.76rem;letter-spacing:.09em;text-transform:uppercase;margin-bottom:.25rem}
+
+.sticky-note{
+  background:var(--sun-soft);border:1px solid var(--line);border-radius:3px;padding:12px 14px;
+  box-shadow:3px 4px 0 rgba(22,18,14,.12);transform:rotate(-1deg);font-family:var(--serif);margin:16px 0
+}
+.footer{border-top:3px solid var(--ink);margin-top:44px;padding:26px 0 60px;font-size:.88rem;color:var(--ink-soft)}
+.toc{columns:2;column-gap:22px;font-size:.92rem}
+@media(max-width:640px){.toc{columns:1}}
+.toc a{display:block;padding:.18rem 0;text-decoration:none;color:var(--ink);border-bottom:1px dotted var(--line)}
+.toc a:hover{color:var(--coral)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.widget-head,.btn,.switch{display:none!important}body{background:#fff}.card,.widget{break-inside:avoid}}
+</style>
+</head>
+<body class="mode-kid"><div id="hub-bar" style="position:sticky;top:0;z-index:9999;background:#FFF6E9;border-bottom:3px solid #17263F;padding:9px 16px;display:flex;align-items:center;gap:12px;font-family:'Baloo 2',Nunito,system-ui,sans-serif;font-weight:700"><a href="../index.html" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#17263F;background:#FFC43D;border:3px solid #17263F;border-radius:12px;box-shadow:3px 3px 0 #17263F;padding:6px 14px;font-size:14px">&#8592; Course hub</a><span style="font-size:13px;color:#46556E;font-weight:700">Extra lesson &middot; The Doodle Lab</span></div>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <span class="brand"><span class="dot"></span> The Doodle Lab</span>
+    <div class="switch" role="group" aria-label="Reading mode">
+      <button type="button" data-mode="kid" aria-pressed="true">Explain like I'm 10</button>
+      <button type="button" data-mode="pro" aria-pressed="false">Pro mode</button>
+      <button type="button" data-mode="both" aria-pressed="false">Both</button>
+    </div>
+    <div class="progress-chip">
+      <span class="bar"><i id="pbar"></i></span>
+      <span id="ptext">0 / 12</span>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<header class="hero">
+  <p class="kicker">Hands-on module &middot; video making with agentic AI</p>
+  <h1>Teach a computer to edit your videos.</h1>
+  <p class="lede">You start with one raw recording and a messy idea of how you want it to look. You finish with a reusable machine that turns the next recording into a finished video while you go and do something else. Along the way you learn what every step costs, and how to tell whether the result is any good.</p>
+  <div class="badges">
+    <span class="badge s">12 parts</span>
+    <span class="badge c">8 interactive tools</span>
+    <span class="badge t">Two reading levels</span>
+    <span class="badge v">Built from two live class sessions</span>
+  </div>
+</header>
+
+<div class="card tint-v">
+  <h3>How to use this page</h3>
+  <p style="margin-bottom:.6rem"><b>The switch at the top changes the words, not the lesson.</b> Press <b>Explain like I'm 10</b> for the plain version. Press <b>Pro mode</b> for the version with the real names of things, the tradeoffs, and the decisions a team has to defend. Press <b>Both</b> to read them side by side, which is the fastest way to learn to explain this to other people.</p>
+  <p style="margin-bottom:0">Each part ends with a <b>checkpoint</b>. Tick it when you could do that step yourself without the page open. The bar at the top fills up. Nothing is graded and nothing is sent anywhere.</p>
+</div>
+
+<nav aria-label="Contents" class="card flat">
+  <h4>Contents</h4>
+  <div class="toc">
+    <a href="#part0">0. The whole trick in ten panels</a>
+    <a href="#part1">1. Pick a helper that can build things</a>
+    <a href="#part2">2. Give it one room, not your whole house</a>
+    <a href="#part3">3. Talk to it, do not type at it</a>
+    <a href="#part4">4. Write the recipe for your look</a>
+    <a href="#part5">5. Let it build its own machine</a>
+    <a href="#part6">6. The sixteen second rule</a>
+    <a href="#part7">7. One long conversation, then a clean cut</a>
+    <a href="#part8">8. Freeze it into a skill</a>
+    <a href="#part9">9. The money dials</a>
+    <a href="#part10">10. Does it still look like me?</a>
+    <a href="#part11">11. The ladder of control</a>
+    <a href="#part12">12. The version trap</a>
+    <a href="#quest">Boss quest: your own three hour build</a>
+    <a href="#quiz">Final check: fifteen questions</a>
+    <a href="#glossary">Glossary</a>
+    <a href="#sources">Where this came from</a>
+  </div>
+</nav>
+
+<!-- ============ PART 0 ============ -->
+<section class="part" id="part0">
+  <div class="part-head"><span class="part-no">0</span><div><h2>The whole trick in ten panels</h2></div></div>
+  <p class="part-sub">Read this first, then we slow down</p>
+
+  <p>Someone in the class had a problem a lot of people have. She records herself talking, and she wants the finished video to look like a hand drawn sketch that changes every few seconds, in her colors, in her style. Doing that by hand takes hours per video. So she spent one weekend teaching a computer to do it, and now it takes her two minutes of typing and a walk away from the desk.</p>
+  <p>Here is the whole thing. Tap any panel to open it.</p>
+
+  <div class="strip" id="strip">
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 1</span><span class="t">Pick the right helper</span><span class="d">Not a chat window. A helper that can write and run code on a computer, because turning a video into text requires running a program.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 2</span><span class="t">Give it one folder</span><span class="d">Drop the raw recording in a working folder. Give access to that folder only, not the whole machine.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 3</span><span class="t">Talk, do not type</span><span class="d">Hold the record button and describe the look out loud, the way you would describe it to a friend. Messy thoughts are fine. Typing makes people shorten and flatten what they want.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 4</span><span class="t">Give it the rules</span><span class="d">Something changes on screen every three seconds or so. Sketch and drawing style. These colors. Nothing important inside the edges, because the app crops them.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 5</span><span class="t">Show examples</span><span class="d">Hand it your own sketches. Saying "my style" is a guess. Showing five pictures is a specification.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 6</span><span class="t">It builds the machine</span><span class="d">It works out that it needs a transcript, writes the code to make one, notices the tools it needs are missing, and asks for permission to install them.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 7</span><span class="t">Ask for a taste</span><span class="d">"Show me one slide. Show me the first few seconds." A sixteen second test, not the whole video. Full renders on an expensive model are how you burn money for nothing.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 8</span><span class="t">Argue with it for two days</span><span class="d">Fix the parts you dislike. Same conversation, so it keeps everything it has learned about your taste.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 9</span><span class="t">Freeze it into a skill</span><span class="d">"Take everything we just did and write it down as a reusable skill." Now the knowledge lives in a file instead of in a chat you will lose.</span></button>
+    <button class="panel" aria-expanded="false"><span class="n">PANEL 10</span><span class="t">Run it cheap, forever</span><span class="d">Call the skill with a smaller, cheaper model. Say "make the motion graphic video." Walk away. Come back to a finished file.</span></button>
+  </div>
+
+  <div class="layer kid">
+    <h4>The one sentence version</h4>
+    <p>You spend a weekend being a patient teacher once, so that every week after that you only have to be a boss for two minutes.</p>
+  </div>
+  <div class="layer pro">
+    <h4>The one sentence version</h4>
+    <p>You pay a high one-time cost in an expensive reasoning model to produce a durable artifact, the skill, which encodes your taste and your process as explicit instructions. From then on a cheaper model executes that artifact at near zero marginal reasoning cost. The expensive thing is the discovery of the process. The cheap thing is the running of it. Most teams get this backwards and pay discovery prices forever.</p>
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp0" data-cp>
+    <label for="cp0"><span class="tag">Checkpoint 0</span> I can describe the ten panels from memory, in order, without the page.</label>
+  </div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section class="part" id="part1">
+  <div class="part-head"><span class="part-no">1</span><div><h2>Pick a helper that can build things</h2></div></div>
+  <p class="part-sub">Chat window versus coding agent</p>
+
+  <div class="layer kid">
+    <p>Imagine two helpers. The first one is brilliant at talking. Ask it anything and it answers. But it is stuck behind glass. It cannot pick anything up.</p>
+    <p>The second one is in the room with you. It can open your folder, pick up your video file, build a little tool out of parts, and use that tool on your file.</p>
+    <p>Turning a video into words is a job that needs hands. A program has to walk through the sound and write down what was said. The helper behind glass can tell you how that is done. The helper in the room just does it.</p>
+  </div>
+  <div class="layer pro">
+    <p>The distinction is not model quality. It is whether the surface gives the model a loop: write code, execute it, read the result, correct itself. A chat surface can produce the ffmpeg command. An agentic surface runs it, reads stderr, notices the binary is missing, installs it, and retries.</p>
+    <p>For video work this matters immediately, because the useful operations are deterministic ones that belong in code and not in a language model: demuxing, transcription, frame extraction, timing, compositing, encoding. You do not want a model to imagine a transcript. You want it to write the script that produces one, then reason over the real output.</p>
+    <p>The instructor in the source sessions made this concrete. Her point was not that she writes code. It was that she does not have to, and that the tool writes code for things that do not exist yet.</p>
+  </div>
+
+  <blockquote class="quote">
+    "You're not using Claude Code to write code yourself. I'm using Claude Code so it can write code for me."
+    <span class="src">Session 2, on why the choice of surface matters</span>
+  </blockquote>
+
+  <div class="widget" id="w-sorter">
+    <div class="widget-head"><span class="pill">TOOL 1</span> Which helper do you need?</div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">Six jobs. For each one, pick the helper. Answers appear as you go.</p>
+      <div id="sorter-items"></div>
+      <div class="btn-row"><button class="btn ghost" id="sorter-reset" type="button">Start over</button></div>
+      <p id="sorter-score" style="font-weight:700;margin-top:10px"></p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <b class="h">The rule to keep</b>
+    If finishing the job requires touching a file, running a program, or installing something, you need an agent with tools and a shell. If it only requires words coming back to you, a chat window is cheaper, faster, and entirely enough.
+  </div>
+
+  <div class="layer pro">
+    <details class="fold"><summary>Where the model choice fits inside the surface choice</summary>
+      <div class="inner">
+        <p>Surface and model are separate dials. An agentic surface running a small model is often better than a chat surface running a frontier model, because the loop recovers from errors that no amount of single-shot intelligence prevents. Conversely, an agentic surface running an expensive reasoning model on a task with a known procedure is waste. Part 8 covers that pairing in detail: expensive model to discover the procedure, cheap model to run it.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp1" data-cp>
+    <label for="cp1"><span class="tag">Checkpoint 1</span> I can state the test for choosing between a chat window and an agent, and give an example of each from my own work.</label>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part" id="part2">
+  <div class="part-head"><span class="part-no">2</span><div><h2>Give it one room, not your whole house</h2></div></div>
+  <p class="part-sub">Scoped access and the working folder</p>
+
+  <div class="layer kid">
+    <p>Here is the setup. You make a folder. Call it anything. That folder is where the robot lives and works.</p>
+    <p>You record a video. It goes to Downloads with everything else. You ask the robot to go get it and bring it into the working folder. From then on, everything happens in that one room: the raw file, the transcript, the drawings, the finished video.</p>
+    <p>Why one room? Because a helper that can open any door in your house will eventually open the wrong one. Not because it is mean. Because it is guessing, and your house is full of things that look alike.</p>
+  </div>
+  <div class="layer pro">
+    <p>Scope the grant to the smallest directory that contains the work. One working folder per workflow, with the inputs, the intermediate artifacts, and the outputs all inside it. This is not only a safety posture, it is a legibility posture: the folder becomes the state of the job, so you can inspect what the agent did, diff it, delete it, and run it again.</p>
+    <p>The instructor was candid that her own setup is broader than she recommends, and flagged it as a thing she does carefully rather than a thing to copy. Treat broad filesystem access as a deliberate, revocable decision, not a default you drift into because a prompt asked once.</p>
+    <p>Three concrete habits worth stealing:</p>
+    <ul>
+      <li><b>Stage, do not reach.</b> Copy the input into the working folder rather than granting access to wherever it happens to live.</li>
+      <li><b>Write next to the source.</b> New outputs beside the inputs, never overwriting the original recording. The raw file is the only thing you cannot regenerate.</li>
+      <li><b>Read the permission prompts.</b> When the agent asks to install something or run a command, that prompt is the control surface. An agent that never asks is not safer, it is just quieter.</li>
+    </ul>
+  </div>
+
+  <blockquote class="quote">
+    "My Claude has access to all my computer. I don't recommend that. But I do this very safely."
+    <span class="src">Session 2, on filesystem access</span>
+  </blockquote>
+
+  <div class="card tint-t">
+    <h3>The folder, drawn</h3>
+    <div class="readout">video-lab/
+├── raw/            &lt;- the recording you dropped in. Never edited.
+├── transcript/     &lt;- what the machine wrote down from the sound
+├── style/          &lt;- your example sketches, your colors, your fonts
+├── frames/         &lt;- the pictures it draws, one per beat
+├── out/            &lt;- finished videos
+└── SKILL.md        &lt;- the recipe, once you have one (Part 8)</div>
+    <p style="margin:.8rem 0 0;font-size:.9rem;color:var(--ink-soft)">You do not have to use these names. You do have to have somewhere for each of those six things, because every one of them gets made during the process and you will want to look at them separately when something goes wrong.</p>
+  </div>
+
+  <div class="callout safe">
+    <b class="h">Safety floor for anyone running this in a school or a company</b>
+    Keep student work, personnel files, and anything under a privacy agreement out of the working folder entirely. If the recording contains other people, you have a consent question before you have a technical question. Decide that first, in writing, and keep the answer next to the folder.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp2" data-cp>
+    <label for="cp2"><span class="tag">Checkpoint 2</span> I have made a working folder, and I can say out loud exactly what the agent is allowed to touch and what it is not.</label>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part" id="part3">
+  <div class="part-head"><span class="part-no">3</span><div><h2>Talk to it, do not type at it</h2></div></div>
+  <p class="part-sub">Voice input, and the shape of a prompt that gets questions back</p>
+
+  <div class="layer kid">
+    <p>When you type, you get tidy and short. You write "make it look nice" and press enter, because typing the whole truth is work.</p>
+    <p>When you talk, the whole mess comes out. "Okay so I want it kind of sketchy, like pencil, and something should change every few seconds because otherwise it's boring, and I always use that dark orange, oh and don't put words at the very edges because Instagram cuts them off."</p>
+    <p>That mess is the good stuff. All of it is instructions. Hold the record button and ramble.</p>
+  </div>
+  <div class="layer pro">
+    <p>Voice capture raises the token count of your input and lowers the price of your output, which is the correct direction of trade. Input is the cheap side of the bill, as Part 9 shows. Specification you did not state becomes guesswork the model fills in, and corrections to guesswork cost output tokens, which are the expensive side.</p>
+    <p>There is also a cognitive effect worth naming. Spoken description surfaces constraints you hold tacitly and would not think to type: platform crops, brand colors, pacing preferences, the thing your audience complained about last time. Those constraints are exactly what distinguishes your output from generic output.</p>
+  </div>
+
+  <blockquote class="quote">
+    "Use the voice button so that you can just talk like a friend. You don't have to really type everything out, and that works really well because it is taking all of your fluid thoughts and getting all of that in there."
+    <span class="src">Session 2, on dictating the brief</span>
+  </blockquote>
+
+  <h3>The four part prompt, plus the move most people miss</h3>
+  <p>The sessions taught a simple structure for prompts, and then one addition that changes the whole character of the interaction.</p>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Part</th><th>What goes in it</th><th>Video example</th></tr></thead>
+    <tbody>
+      <tr><td><b>Role</b></td><td>Who it should be while it works</td><td>You are a motion graphics editor who works in a hand drawn style.</td></tr>
+      <tr><td><b>Task</b></td><td>The actual job, in one sentence</td><td>Turn the recording in raw/ into a sketch style video that follows what I say.</td></tr>
+      <tr><td><b>Constraints</b></td><td>The rules it must not break</td><td>A visual change at least every three seconds. My five colors only. Nothing inside the outer eight percent of the frame. Vertical, nine by sixteen.</td></tr>
+      <tr><td><b>Examples</b></td><td>Proof of what you mean, not adjectives</td><td>Five of my own sketches in style/, and one old video I was happy with.</td></tr>
+      <tr><td style="color:var(--coral)"><b>The opener</b></td><td>An invitation to disagree with you</td><td>Let's discuss. I don't know if this is the right approach. Give me a few options first.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout tip">
+    <b class="h">Why the last line matters more than the first four</b>
+    Ending with "let's discuss, I am not sure this is right, give me options" flips the agent from order-taker to collaborator. It starts asking you questions instead of guessing, and the questions are usually about the thing you forgot to specify. The instructor described ending her prompts this way as a habit, and described the questions coming back as part of how the work actually got done.
+  </div>
+
+  <div class="layer pro">
+    <details class="fold"><summary>Prompting techniques from the sessions, and which ones still earn their keep</summary>
+      <div class="inner">
+        <ul>
+          <li><b>Zero shot.</b> Just ask. Fine for anything the model has seen a thousand times.</li>
+          <li><b>Few shot.</b> Give examples and require the same shape back. This is the one that matters most for style work, because style is not describable in adjectives.</li>
+          <li><b>Chain of thought.</b> Show your own step by step and ask it to follow. The instructor's position: she does not do this anymore, because reasoning models already do it internally. The exception she named is a field the model has thin training data on, where you still have to supply the steps.</li>
+          <li><b>Role, task, constraints.</b> She said she uses this all the time, even with advanced models, and gave a growth marketing example from her own businesses.</li>
+        </ul>
+        <p>The sharper point she made twice: people are writing prompts the same way they wrote them two years ago, and are not being ambitious enough with what they ask models to do. Re-test your prompt library against every new model release rather than carrying forward scaffolding that newer models no longer need.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="widget" id="w-prompt">
+    <div class="widget-head"><span class="pill">TOOL 2</span> Prompt repair bench</div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">Here is a real-looking bad prompt. Click each missing part to add it and watch the prompt become usable.</p>
+      <div class="chips" id="prompt-chips">
+        <button class="chip" type="button" data-k="role" aria-pressed="false">+ Role</button>
+        <button class="chip" type="button" data-k="task" aria-pressed="false">+ Task</button>
+        <button class="chip" type="button" data-k="constraints" aria-pressed="false">+ Constraints</button>
+        <button class="chip" type="button" data-k="examples" aria-pressed="false">+ Examples</button>
+        <button class="chip" type="button" data-k="discuss" aria-pressed="false">+ Let's discuss</button>
+      </div>
+      <div class="readout" id="prompt-out"></div>
+      <p id="prompt-verdict" style="font-weight:700;margin:.7rem 0 0"></p>
+    </div>
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp3" data-cp>
+    <label for="cp3"><span class="tag">Checkpoint 3</span> I have dictated a brief out loud instead of typing it, and my prompt ends with an invitation to push back.</label>
+  </div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part" id="part4">
+  <div class="part-head"><span class="part-no">4</span><div><h2>Write the recipe for your look</h2></div></div>
+  <p class="part-sub">The style spec, which is the only part nobody can hand you</p>
+
+  <div class="layer kid">
+    <p>"Make it look good" is not a rule. A robot cannot follow it. Here is a rule it can follow: <i>something new appears on screen at least every three seconds.</i> That is a number. It can count.</p>
+    <p>Your job in this part is to turn your taste into numbers and lists. Instead of "sketchy," say "pencil lines, no fills, slightly wobbly." Instead of "my colors," list the five colors. Instead of "don't mess up the edges," say "nothing in the outer eight percent of the frame."</p>
+    <p>When you are done you have a recipe card. The recipe card is the most valuable thing you will make today, and it is worth more than the video.</p>
+  </div>
+  <div class="layer pro">
+    <p>This is the part that cannot be bought, copied, or prompted out of a model, and it is the part the sessions were most emphatic about. When a participant asked for the instructor's finished skill, she said she would share it but did not think it would be useful, because the process was built entirely around her particular way of doing things.</p>
+    <p>Read that as a strategic claim, not modesty. A skill file is a crystallized preference set. Someone else's preferences are, for your purposes, noise. The transferable asset is the method for eliciting your own, which is what this part is.</p>
+    <p>The spec you are writing has four kinds of entry, and they behave differently later:</p>
+    <ol>
+      <li><b>Hard numeric constraints</b> such as beat interval, aspect ratio, safe margin, maximum words on screen. These are checkable by a program, so they belong in automated checks, not in human review.</li>
+      <li><b>Palette and typography.</b> Enumerable, so state them exhaustively rather than by name.</li>
+      <li><b>Style by demonstration.</b> Not statable. Supply examples. This is also the only category that is a candidate for fine tuning later, see Part 11.</li>
+      <li><b>Platform constraints</b> such as crop behavior, caption placement, loudness targets. These change when platforms change, so date them.</li>
+    </ol>
+  </div>
+
+  <blockquote class="quote">
+    "Every few seconds, every three seconds or so, I want something changing on screen. I want it to be in a drawing, sketching style. I usually use these colors."
+    <span class="src">Session 2, recalling the brief she gave</span>
+  </blockquote>
+
+  <blockquote class="quote">
+    "For Instagram, you need to make sure that some of these borders, you don't write anything on those."
+    <span class="src">Session 2, on a platform constraint discovered mid build</span>
+  </blockquote>
+
+  <div class="widget" id="w-spec">
+    <div class="widget-head"><span class="pill">TOOL 3</span> Style spec builder <span style="font-weight:400;font-size:.8rem">fill it in, copy it out</span></div>
+    <div class="widget-body">
+      <div class="grid g2">
+        <div>
+          <label class="field" for="sp-subject">What the video is (one line)</label>
+          <input type="text" id="sp-subject" placeholder="A weekly explainer, me talking to camera, 3 to 6 minutes">
+
+          <label class="field" for="sp-style">Visual style, in concrete words</label>
+          <input type="text" id="sp-style" placeholder="Pencil sketch, outlines only, slight wobble, no gradients">
+
+          <label class="field" for="sp-colors">Exact colors (list them, do not name a vibe)</label>
+          <input type="text" id="sp-colors" placeholder="#16120E, #D8451F, #F2B705, #136B5E, paper #FBF7F0">
+
+          <label class="field" for="sp-fonts">Type</label>
+          <input type="text" id="sp-fonts" placeholder="One bold sans for titles, max 7 words per card">
+
+          <label class="field" for="sp-beat">A visual change at least every <output id="sp-beat-out">3</output> seconds</label>
+          <input type="range" id="sp-beat" min="1" max="12" value="3">
+        </div>
+        <div>
+          <label class="field" for="sp-ratio">Frame</label>
+          <select id="sp-ratio">
+            <option>9:16 vertical, for phones</option>
+            <option>16:9 widescreen</option>
+            <option>1:1 square</option>
+            <option>4:5 portrait feed</option>
+          </select>
+
+          <label class="field" for="sp-safe">Keep everything important out of the outer <output id="sp-safe-out">8</output>% of the frame</label>
+          <input type="range" id="sp-safe" min="0" max="20" value="8">
+
+          <label class="field" for="sp-never">Never do this (the list that saves you)</label>
+          <input type="text" id="sp-never" placeholder="No stock photos, no zoom bounce, no text over faces, no music under narration">
+
+          <label class="field" for="sp-examples">Where your examples live</label>
+          <input type="text" id="sp-examples" placeholder="style/ has 6 of my sketches and one video I liked">
+
+          <label class="field" for="sp-check">How you will know it worked</label>
+          <input type="text" id="sp-check" placeholder="A stranger can tell it is mine with the sound off">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" type="button" id="sp-build">Build my spec</button>
+        <button class="btn ghost" type="button" id="sp-example">Fill with the class example</button>
+        <button class="btn" type="button" id="sp-copy">Copy</button>
+      </div>
+      <label class="field" for="sp-out">Your spec</label>
+      <textarea id="sp-out" spellcheck="false" aria-label="Generated specification"></textarea>
+      <p style="font-size:.84rem;color:var(--ink-faint);margin:.5rem 0 0">This text is yours. Paste it at the top of your working folder as <code>STYLE.md</code> and hand it to the agent at the start of every run. In Part 8 it becomes the body of a reusable skill.</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <b class="h">The adjective trap</b>
+    Words like clean, modern, professional, engaging, and dynamic feel like instructions and are not. They are opinions about a result. Every time you catch yourself writing one, replace it with either a number, a list, or a file path to an example. If you cannot, delete it and accept that the model will choose for you on that dimension.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp4" data-cp>
+    <label for="cp4"><span class="tag">Checkpoint 4</span> My spec contains at least three numbers and at least one path to real examples, and no empty adjectives.</label>
+  </div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part" id="part5">
+  <div class="part-head"><span class="part-no">5</span><div><h2>Let it build its own machine</h2></div></div>
+  <p class="part-sub">What actually happens after you hit enter</p>
+
+  <div class="layer kid">
+    <p>Here is the surprising part. You do not tell it how to do the job. It works out the steps itself, and the steps involve building tools.</p>
+    <p>It thinks: to draw pictures that match what she says, I need to know what she says. To know what she says, I need the words. To get the words, I need a program that listens to the video and writes them down. I do not have that program. I will write it. Oh, and I need three pieces of software installed to run it. May I install them?</p>
+    <p>Then it asks you. You say yes. It installs them, writes the program, runs it, reads the words, decides where each drawing goes, draws them, and glues everything back together into a video.</p>
+    <p>Nobody wrote that plan down. It made the plan.</p>
+  </div>
+  <div class="layer pro">
+    <p>This is the behavior that distinguishes an agent from a generator, and it is worth watching closely the first few times because it tells you where your leverage is.</p>
+    <p>In the session, the agent determined it needed a transcript before it could place visuals, wrote Python to produce one, discovered its dependencies were absent, and requested permission to install them. The instructor's framing was precise: she did not tell it to use ffmpeg. It decided.</p>
+    <p>The practical lesson is about the division of labor inside the pipeline. The model should be doing the parts that require judgment: segmenting the narration into beats, deciding what image serves a sentence, choosing which moments deserve emphasis. The deterministic parts should be code the model writes once and then calls: transcription, timing, frame generation, encoding. When a pipeline is slow, expensive, or flaky, the usual cause is judgment work being done in code, or deterministic work being redone by the model on every run.</p>
+  </div>
+
+  <blockquote class="quote">
+    "I can't transcribe rendering until ffmpeg, node, and Python are installed. I'm gonna go do that. Do you want me to do that? It's asking for permission."
+    <span class="src">Session 2, narrating the agent's own messages during the build</span>
+  </blockquote>
+
+  <div class="card">
+    <h3>The pipeline it assembled</h3>
+    <div class="readout">raw recording
+   |
+   v
+[1] extract the audio                      code, deterministic
+   |
+   v
+[2] transcribe it to timed text            code, deterministic
+   |
+   v
+[3] split the narration into beats         MODEL JUDGMENT
+   |
+   v
+[4] decide what image each beat needs      MODEL JUDGMENT  &lt;- your spec and examples apply here
+   |
+   v
+[5] generate or compose each frame         code plus image generation
+   |
+   v
+[6] time the frames to the audio           code, deterministic
+   |
+   v
+[7] encode the finished video              code, deterministic
+   |
+   v
+out/finished.mp4</div>
+    <p style="margin:.9rem 0 0;font-size:.92rem">Two of seven steps need a model. Five are plumbing. Once the plumbing is written it does not need rewriting, which is the entire economic argument for Part 8.</p>
+  </div>
+
+  <div class="callout tip">
+    <b class="h">What to do while it builds</b>
+    Read the permission prompts and the commands, not just the summary at the end. This is the cheapest education available in how your own workflow actually works. You will learn what a transcript is, why timing is hard, and which step is the slow one, and that knowledge is what lets you give better instructions next time.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp5" data-cp>
+    <label for="cp5"><span class="tag">Checkpoint 5</span> I can name which steps of my own pipeline need judgment and which are plumbing, and I know why that split matters for cost.</label>
+  </div>
+</section>
+
+<!-- ============ PART 6 ============ -->
+<section class="part" id="part6">
+  <div class="part-head"><span class="part-no">6</span><div><h2>The sixteen second rule</h2></div></div>
+  <p class="part-sub">Sample gates, and the most expensive mistake beginners make</p>
+
+  <div class="layer kid">
+    <p>Imagine asking a bakery for two hundred cupcakes in a new flavor you have never tasted. You would not do that. You would ask for one cupcake first.</p>
+    <p>Same here. Do not ask for the whole video. Ask for one picture. Then the first few seconds. In the class, the first real test render was sixteen seconds long. Sixteen seconds told her the style was wrong twice and right on the third try, and each of those tests cost almost nothing.</p>
+    <p>If you ask for the whole video first, you pay for the whole video, look at it, hate the color, and pay again.</p>
+  </div>
+  <div class="layer pro">
+    <p>Sample gating is the highest leverage habit in this entire module, and it is the one that gets skipped because the agent is perfectly willing to do the expensive thing on request.</p>
+    <p>The structure is a staircase of gates, each one cheap enough to throw away:</p>
+    <ol>
+      <li><b>Gate 1, one artifact.</b> One frame, one card, one slide. Checks palette, line quality, type, margins. Costs a fraction of a run.</li>
+      <li><b>Gate 2, one beat sequence.</b> Ten to twenty seconds. Checks pacing, transitions, whether a visual change every three seconds reads as lively or frantic.</li>
+      <li><b>Gate 3, one minute with real audio.</b> Checks sync, caption timing, loudness, and whether the narration and the visuals are actually telling the same story.</li>
+      <li><b>Gate 4, full render.</b> Only now.</li>
+    </ol>
+    <p>The instructor's reason was explicitly economic: she was working with an expensive model during the build phase, and she asked for first steps and single slides so as not to burn tokens on the entire video. Note that this is a discipline about the build phase. Once the skill exists and a cheap model runs it, full renders become routine.</p>
+  </div>
+
+  <blockquote class="quote">
+    "Show me one slide. Show me first few things, so I don't spend or burn tokens on it doing the entire video."
+    <span class="src">Session 2, on gating the build</span>
+  </blockquote>
+
+  <div class="widget" id="w-burn">
+    <div class="widget-head"><span class="pill">TOOL 4</span> Sample gate calculator</div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">This compares two ways of reaching a video you are happy with. No prices are built in, so put in whatever a full render of your own video costs you, in money or in minutes. The shape of the answer is what matters.</p>
+      <div class="grid g3">
+        <div>
+          <label class="field" for="bn-cost">Cost of one full render (your units)</label>
+          <input type="number" id="bn-cost" value="100" min="1">
+        </div>
+        <div>
+          <label class="field" for="bn-rounds">Rounds of feedback you usually need</label>
+          <input type="number" id="bn-rounds" value="4" min="1" max="20">
+        </div>
+        <div>
+          <label class="field" for="bn-frac">A sample costs this share of a full render (%)</label>
+          <input type="number" id="bn-frac" value="6" min="1" max="100">
+        </div>
+      </div>
+      <div class="statrow" id="bn-stats"></div>
+      <div id="bn-bars"></div>
+      <p id="bn-note" style="font-size:.9rem;margin:.6rem 0 0"></p>
+    </div>
+  </div>
+
+  <div class="callout money">
+    <b class="h">The hidden second cost</b>
+    Full renders are slow. A two hour render that comes back wrong does not only cost the render, it costs the two hours plus your context switch plus the risk that you ship it anyway because you are tired of waiting. Sample gates buy attention back, not just money.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp6" data-cp>
+    <label for="cp6"><span class="tag">Checkpoint 6</span> My next build request asks for one frame first, and I have written down what I will check when I see it.</label>
+  </div>
+</section>
+<!-- ============ PART 7 ============ -->
+<section class="part" id="part7">
+  <div class="part-head"><span class="part-no">7</span><div><h2>One long conversation, then a clean cut</h2></div></div>
+  <p class="part-sub">Context accumulation, and when to start over</p>
+
+  <div class="layer kid">
+    <p>Every time you say something to the robot, it re-reads the whole conversation from the beginning. Every single time. Your first message, its first answer, your second message, all of it.</p>
+    <p>So a long chat gets slower and more expensive with every turn, like a snowball rolling downhill. Nothing is wrong. That is just how it works.</p>
+    <p>Two rules come out of that. First, when you are teaching it your taste, stay in one conversation, because everything it learned is in there. Second, when you move on to a different job, start a fresh conversation, because dragging the old snowball along costs you for nothing.</p>
+  </div>
+  <div class="layer pro">
+    <p>Every turn re-sends the prior turns. Generated tokens re-enter the input on the next call, which is the autoregressive loop showing up on your invoice. The practical consequence is that cost per turn climbs even when the user's message stays the same size.</p>
+    <p>A participant raised the sharp version of this: long contexts are known to attend unevenly, with the middle of a long context getting less reliable treatment, and yet you pay for all of it. The instructor's answer was simply "exactly," followed by her actual habit, which is to ask consciously whether a new request genuinely needs the old context, and to start new conversations when it does not.</p>
+  </div>
+
+  <h3>What you are actually paying for in a single call</h3>
+  <p>The sessions walked through this as a receipt. Most people believe they are paying for their question. They are paying for all of this:</p>
+
+  <div class="card">
+    <div class="readout">RECEIPT FOR ONE CALL
+-----------------------------------------
+system instructions ............  the standing rules files you set up once
+                                  and then forget you are paying for
+conversation history ...........  every earlier turn, yours and its
+retrieved chunks ...............  whatever was pulled in from your documents
+your actual question ...........  the part people think is the whole bill
+thinking tokens ................  internal reasoning on models that reason
+-----------------------------------------
+output tokens ..................  what it wrote back, at the expensive rate
+</div>
+    <p style="margin:.9rem 0 0;font-size:.92rem"><b>The line people are most surprised by:</b> the standing instruction files. You write them once, they apply to every call forever, and they are quietly on every receipt.</p>
+  </div>
+
+  <blockquote class="quote">
+    "These are things that you put in your Claude MD files, your agent MD files, your stuff that is beyond what the prompt is. People don't know they're paying for all of that stuff too."
+    <span class="src">Session 2, on the anatomy of a call</span>
+  </blockquote>
+
+  <h3>So when do you keep the thread, and when do you cut?</h3>
+  <p>The class answered this with a real example rather than a rule, which is more useful. For the video build she kept one thread across two days and never summarized, because the whole point was that it was accumulating her taste. For a different project she runs child conversations seeded from summaries, because those tasks need a little of the shared context and none of the detail.</p>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Situation</th><th>Do this</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Teaching it your style over days</td><td>Keep one thread. Do not summarize.</td><td>The value is the accumulated detail about your preferences. Summarizing throws away exactly the thing you are building.</td></tr>
+      <tr><td>Output starts drifting from what you asked</td><td>Summarize, then continue from the summary</td><td>Drift is the signal that the useful signal is drowning in volume.</td></tr>
+      <tr><td>New task, same project</td><td>New thread, seeded with a short summary</td><td>You need the project frame, not the transcript of how you got here.</td></tr>
+      <tr><td>Totally different job</td><td>Fresh thread, no carryover</td><td>Old context is pure cost and a source of confusion.</td></tr>
+      <tr><td>The same reference files every time</td><td>Put them in a project, not in each chat</td><td>Define the always-needed context once so individual chats stop repeating it.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <blockquote class="quote">
+    "Find a good break point in your task or workflow to say, okay, at this point, I should be able to start over with a summary."
+    <span class="src">Session 2, answering a question about context drain</span>
+  </blockquote>
+
+  <div class="callout tip">
+    <b class="h">Four habits that cut context cost without costing quality</b>
+    Truncate old history. Summarize at a break point. Do not re-retrieve the same document on every turn, and do not re-upload the same PDF into the same conversation. Cap how long a single conversation is allowed to run before you deliberately restart it.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp7" data-cp>
+    <label for="cp7"><span class="tag">Checkpoint 7</span> I can say, for my current project, which thread I am keeping and where my next clean break point is.</label>
+  </div>
+</section>
+
+<!-- ============ PART 8 ============ -->
+<section class="part" id="part8">
+  <div class="part-head"><span class="part-no">8</span><div><h2>Freeze it into a skill</h2></div></div>
+  <p class="part-sub">The move that turns a weekend into a two minute job</p>
+
+  <div class="layer kid">
+    <p>After two days of arguing about colors and pacing, she said something like: take everything we just worked out and write it down as a reusable skill.</p>
+    <p>It wrote the recipe. Now the knowledge is not trapped in a conversation she will lose. It is a file.</p>
+    <p>From then on she types one sentence, "make the motion graphic video," and walks away. About two hours later there is a finished video. She does not watch it work. She is not even in the room.</p>
+    <p>And here is the clever bit. The two days of thinking needed the smart, expensive helper. Following a written recipe does not. So the recipe gets run by the cheaper helper, every time, forever.</p>
+  </div>
+  <div class="layer pro">
+    <p>This is the structural insight of the whole module, so it is worth stating plainly.</p>
+    <p><b>Discovery and execution have different cost profiles, and most people pay discovery prices for execution work.</b> Discovery is open ended, benefits from reasoning, and happens once. Execution is specified, benefits from reliability, and happens weekly. If your process lives only in your head and in chat transcripts, every run is a fresh discovery and you pay the premium every time.</p>
+    <p>The skill file is the interface between those two phases. It converts tacit process into explicit instructions, which is precisely what lets a smaller model succeed at a task that previously needed a larger one. You are not making the model smarter. You are removing the part of the task that required intelligence.</p>
+    <p>She asked the agent whether to build an app or a skill, and the answer was skill. That is the right default for a personal or team workflow: skills are editable by the person who owns the process, version with the rest of your files, and carry no deployment surface.</p>
+  </div>
+
+  <blockquote class="quote">
+    "I would create a skill for the work using Opus. I'll work with it for a long time. Figure out okay this is how we want to do the task every day from now on. That skill I can run every day with a cheaper model like Sonnet, because now it has everything defined very clearly."
+    <span class="src">Session 2, on the build-then-run pattern</span>
+  </blockquote>
+
+  <div class="card tint-s">
+    <h3>The two phase pattern, drawn</h3>
+    <div class="readout">PHASE 1  BUILD          once, hours to days, expensive reasoning model
+  talk, sample, correct, argue about colors, discover constraints
+  output: a written skill  &lt;-- the asset
+
+PHASE 2  RUN            weekly, two minutes of yours, cheap model
+  "make the motion graphic video"  ->  walk away  ->  finished file
+  output: the video      &lt;-- the deliverable</div>
+    <p style="margin:.9rem 0 0"><b>Say the quiet part:</b> the asset is not the video. The asset is the skill. The video is just this week's output of the asset.</p>
+  </div>
+
+  <div class="widget" id="w-skill">
+    <div class="widget-head"><span class="pill">TOOL 5</span> Skill file generator <span style="font-weight:400;font-size:.8rem">pulls from your spec in Part 4</span></div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">Fill in Part 4 first, then press the button. This writes a starting skill file for your own workflow. Treat it as a first draft that you edit after your next real run, because the corrections you make during a run are the actual content of a good skill.</p>
+      <div class="grid g2">
+        <div>
+          <label class="field" for="sk-name">Skill name, lowercase with hyphens</label>
+          <input type="text" id="sk-name" placeholder="doodle-video">
+        </div>
+        <div>
+          <label class="field" for="sk-trigger">What you will type to call it</label>
+          <input type="text" id="sk-trigger" placeholder="make the motion graphic video">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" type="button" id="sk-build">Generate skill file</button>
+        <button class="btn" type="button" id="sk-copy">Copy</button>
+      </div>
+      <label class="field" for="sk-out">SKILL.md</label>
+      <textarea id="sk-out" spellcheck="false" aria-label="Generated skill file"></textarea>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <b class="h">Do not copy someone else's skill and expect it to work</b>
+    When a participant asked for the finished video skill, the instructor said she would share it but did not think it would be useful, because the whole process was built around her particular way of working. Her instruction to the class was to go build their own, on whatever they do every day, and that the video case was only relevant to the people who make videos. The method transfers. The file does not.
+  </div>
+
+  <blockquote class="quote">
+    "Go to sit with that for two, three hours, work with it, with an intention that the time, the three hours I spent that day... tomorrow I'll only have to spend two minutes, and I kick this off, and I forget about it."
+    <span class="src">Session 2, assigning the pattern as homework</span>
+  </blockquote>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp8" data-cp>
+    <label for="cp8"><span class="tag">Checkpoint 8</span> I have named the one task I do every week that deserves a skill, and I have blocked two to three hours to build it.</label>
+  </div>
+</section>
+
+<!-- ============ PART 9 ============ -->
+<section class="part" id="part9">
+  <div class="part-head"><span class="part-no">9</span><div><h2>The money dials</h2></div></div>
+  <p class="part-sub">Three drivers, nine levers, and a number you can defend</p>
+
+  <div class="layer kid">
+    <p>Three things decide what this costs you.</p>
+    <p><b>One. Writing costs more than reading.</b> It is cheaper for the robot to read your long message than to write you a long answer. In the class the number given was that output runs around four to six times the price of input. So the single cheapest trick in existence is telling it how long the answer should be.</p>
+    <p><b>Two. Which robot you asked.</b> The big thinking one costs more than the quick one. Using the big one for everything is like taking a race car to fetch milk.</p>
+    <p><b>Three. How long the conversation got.</b> The snowball from Part 7.</p>
+  </div>
+  <div class="layer pro">
+    <p><b>Driver one: asymmetric token pricing.</b> The figure given in the session was input at roughly one unit and output at four to six times that. Verify against your provider's current pricing page before you build a budget on it, because these numbers move. The directional claim is stable: generation is the expensive side, so output length is your highest leverage and lowest effort control.</p>
+    <p><b>Driver two: model tier.</b> The failure mode named in the session was an enterprise giving everyone access to the most capable model and watching them run everything through it. Routing is the fix, and Part 8 is the cleanest version of routing: reasoning model for discovery, cheap model for execution.</p>
+    <p><b>Driver three: context accumulation.</b> Covered in Part 7. Worth restating here because it is the one that produces surprise invoices rather than large expected ones. Teams budget five turns of a hundred tokens each and then discover they paid for history, retrieved chunks, standing instructions, and thinking tokens on every one of those turns.</p>
+    <p>On thinking tokens specifically, the session's honest note was that pricing pages do not clearly explain how reasoning is charged beyond saying those models cost more. Treat reasoning budget as a dial to cap rather than a cost to model precisely.</p>
+  </div>
+
+  <blockquote class="quote">
+    "The implication is controlling the answer length is one of the cheapest cost levers. So not a lot of people do this."
+    <span class="src">Session 2, on output tokens</span>
+  </blockquote>
+
+  <div class="widget" id="w-cost">
+    <div class="widget-head"><span class="pill">TOOL 6</span> Context accumulation sandbox <span style="font-weight:400;font-size:.8rem">bring your own rates</span></div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">No prices are baked in, because published prices change and a wrong number in a budget is worse than no number. Put in the rates from your provider's pricing page today. The bars show where the money goes turn by turn.</p>
+      <div class="grid g3">
+        <div>
+          <label class="field" for="ct-rin">Input price per million tokens</label>
+          <input type="number" id="ct-rin" value="3" step="0.01" min="0">
+          <label class="field" for="ct-rout">Output price per million tokens</label>
+          <input type="number" id="ct-rout" value="15" step="0.01" min="0">
+          <label class="field" for="ct-sys">Standing instruction files (tokens)</label>
+          <input type="number" id="ct-sys" value="2000" step="100" min="0">
+        </div>
+        <div>
+          <label class="field" for="ct-turns">Turns in the conversation</label>
+          <input type="number" id="ct-turns" value="20" min="1" max="200">
+          <label class="field" for="ct-uin">Your message, average tokens</label>
+          <input type="number" id="ct-uin" value="150" step="10" min="1">
+          <label class="field" for="ct-retr">Retrieved chunks per turn (tokens)</label>
+          <input type="number" id="ct-retr" value="1200" step="100" min="0">
+        </div>
+        <div>
+          <label class="field" for="ct-uout">Its answer, average tokens</label>
+          <input type="number" id="ct-uout" value="700" step="50" min="1">
+          <label class="field" for="ct-cap">If you capped answers at this many tokens</label>
+          <input type="number" id="ct-cap" value="250" step="50" min="1">
+          <label class="field" for="ct-reset">Start a fresh thread every N turns</label>
+          <input type="number" id="ct-reset" value="0" min="0" max="200">
+          <p style="font-size:.76rem;color:var(--ink-faint);margin:.3rem 0 0">0 means never reset</p>
+        </div>
+      </div>
+      <div class="statrow" id="ct-stats"></div>
+      <div class="legend"><span><i style="background:var(--teal)"></i>input billed</span><span><i style="background:var(--coral)"></i>output billed</span></div>
+      <div id="ct-bars"></div>
+      <div id="ct-compare" class="callout money" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <h3>The nine levers, from the session's own cost toolkit</h3>
+  <div class="grid g2">
+    <div class="card flat">
+      <h4>Cheap and immediate</h4>
+      <ul>
+        <li><b>Cap the answer length.</b> Say one paragraph. Otherwise it writes a blog post and you pay for the blog post.</li>
+        <li><b>Set a maximum output token limit</b> in the call, not just in the prose.</li>
+        <li><b>Cap the reasoning budget</b> on models that think, or hand a cheaper model the step by step yourself instead of paying a reasoning model to work it out.</li>
+        <li><b>Ask for structured formats</b> such as CSV or JSON where that fits. Tighter and cheaper than prose.</li>
+      </ul>
+    </div>
+    <div class="card flat">
+      <h4>Structural, worth setting up once</h4>
+      <ul>
+        <li><b>Prompt caching</b> for the stable front of your prompt.</li>
+        <li><b>Batch processing</b> for anything that does not have to be answered in real time, which usually costs less.</li>
+        <li><b>Model routing and right sizing</b>, either with a gateway product or your own rule: easy work to the cheap model, hard work to the frontier model.</li>
+        <li><b>Retrieve instead of stuffing.</b> More context is not automatically better. Pull the relevant piece rather than pasting the whole document every time.</li>
+        <li><b>Smaller models and quantization</b> when you host your own, which shrinks the footprint and therefore the serving cost.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layer pro">
+    <details class="fold"><summary>Auto mode, and why it exists</summary>
+      <div class="inner">
+        <p>The session's read on automatic model selection was commercial rather than technical. Left to choose, users pick the best model available every time. Auto mode exists so the buyer can predict the bill. The cost of that predictability is a user who finds the auto model inadequate and gets frustrated, and frustration is a real cost you are choosing to pay.</p>
+        <p>The pattern she reported working better than a hard restriction: make auto the default, leave users free to switch, then watch who uses the expensive models well. One organization she described masked model usage behind an internal token name so engineers could not map it to a specific vendor's units, and used requests for more as a discovery mechanism: anyone asking for an increase describes their use case, which identifies power users, surfaces good practice worth spreading, and reveals who is using the tools badly. She compared graduating people to larger models to issuing a driving license.</p>
+        <p>Her framing of the tradeoff: restriction from the admin side has not worked well in her experience, and the freedom-plus-coaching approach is a costlier option to learn from but a better one.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="card tint-c">
+    <h3>The two formulas to take into a budget meeting</h3>
+    <div class="readout">monthly cost
+  = queries per month
+  x ( input tokens  x input rate
+    + output tokens x output rate )
+  ... per person, then multiply by the team
+
+ROI
+  = (benefits - cost) / cost</div>
+    <p style="margin:1rem 0 .4rem"><b>And the question that comes before both of them.</b> The session was blunt about why AI projects fail: nobody had the KPI conversation. They started by building an agent.</p>
+    <p style="margin:0">There are only four things a business is buying: lower cost, more revenue, time saved, which is usually lower cost again, and reduced risk. If your video pipeline does not move one of those, it is a hobby, which is a fine thing to have, but do not take it to a funding meeting. Her example of the honest version: this test suite used to take X hours and now takes Y, and that difference is the return.</p>
+  </div>
+
+  <blockquote class="quote">
+    "Most companies are not seeing ROI from AI coding agents because they've just moved the bottleneck from one place to another. They've not changed any of their systems underneath for their process."
+    <span class="src">Session 2, closing on ROI</span>
+  </blockquote>
+
+  <div class="callout tip">
+    <b class="h">Apply that warning to video</b>
+    If generating videos faster means a bigger pile of unreviewed videos, or a reviewer who is now the bottleneck, you have moved the constraint rather than removed it. Before you scale the pipeline, find out what happens downstream of it.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp9" data-cp>
+    <label for="cp9"><span class="tag">Checkpoint 9</span> I have written one sentence of the form: this used to take X, now it takes Y, and here is what that is worth.</label>
+  </div>
+</section>
+
+<!-- ============ PART 10 ============ -->
+<section class="part" id="part10">
+  <div class="part-head"><span class="part-no">10</span><div><h2>Does it still look like me?</h2></div></div>
+  <p class="part-sub">Golden sets and evaluation, borrowed from serious practice</p>
+
+  <div class="layer kid">
+    <p>How do you know the robot did a good job? Not by looking at one video and feeling okay about it. Feelings change with how tired you are.</p>
+    <p>You make a test sheet first. Written by a human, by hand, before you need it. Yours might say: are all five colors mine and no others? Does something change at least every three seconds? Is anything important in the cropped edges? Would a stranger with the sound off know this is mine?</p>
+    <p>Then every video gets the same test sheet. Now "good" is a thing you can check instead of a thing you argue about.</p>
+  </div>
+  <div class="layer pro">
+    <p>The class called this a golden dataset, and the definition it gave is strict and worth keeping strict: handwritten, human curated examples, high value because a person made them. The scale example was concrete. Building a coding assistant that also had to answer questions about a cloud platform, the team went to every single product team inside the organization and produced roughly two thousand handwritten question and answer pairs.</p>
+    <p>Three rules from the session that people routinely break:</p>
+    <ol>
+      <li><b>Never train on the golden set.</b> It is for evaluation. Once it has been trained on, it cannot tell you anything.</li>
+      <li><b>Split it, roughly eighty and twenty.</b> Keep the twenty percent for testing, always.</li>
+      <li><b>If you intend to train, you need far more than your golden set.</b> Her illustration: rather than two thousand, you might need three thousand, train on the extra plus synthetic data you generate, and still hold out the test portion.</li>
+    </ol>
+    <p>The evaluation sequence she described for choosing a model is the part most teams get backwards. Pick a few candidate models. Run your held-out golden set through every lever up to and including retrieval, on all of them, because everything up to that point is cheap enough to do three times. That usually narrows it to two clear winners. Only then consider fine tuning, and fine tune one of them, not both, because fine tuning both is cost you do not need to spend.</p>
+  </div>
+
+  <blockquote class="quote">
+    "The term golden is because it's human written, very high value... you don't use the golden dataset to train ever. You always use it to do evals."
+    <span class="src">Session 1, defining the golden dataset</span>
+  </blockquote>
+
+  <div class="card">
+    <h3>A golden set for a video pipeline</h3>
+    <p style="font-size:.93rem;color:var(--ink-soft)">Half of these a program can check, which means they should be checked automatically on every render and never by a person. The other half need eyes. Separating them is the whole trick.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Check</th><th>Who checks</th><th>Pass condition</th></tr></thead>
+      <tbody>
+        <tr><td>Palette fidelity</td><td>Program</td><td>Every pixel maps to one of the declared colors within tolerance</td></tr>
+        <tr><td>Beat interval</td><td>Program</td><td>No gap longer than the declared interval between visual changes</td></tr>
+        <tr><td>Safe margins</td><td>Program</td><td>No text or key subject inside the declared outer percentage</td></tr>
+        <tr><td>Caption accuracy</td><td>Program, then spot check</td><td>Transcript matches audio above your threshold, names spelled correctly</td></tr>
+        <tr><td>Loudness and sync</td><td>Program</td><td>Within platform target, no drift by the end of the file</td></tr>
+        <tr><td>Style recognition</td><td>Human</td><td>Someone who knows your work identifies it with the sound off</td></tr>
+        <tr><td>Narrative match</td><td>Human</td><td>The visuals are telling the same story as the words, not a decorative parallel one</td></tr>
+        <tr><td>Would I publish this</td><td>Human, you</td><td>Yes, without a caveat in the caption</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <b class="h">Write the set before you build the pipeline</b>
+    A test sheet written after you have seen the output is a rationalization of the output. Write it while you still have standards, which is before you are invested.
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp10" data-cp>
+    <label for="cp10"><span class="tag">Checkpoint 10</span> I have at least six checks written down, split into the ones a program can run and the ones a human must.</label>
+  </div>
+</section>
+
+<!-- ============ PART 11 ============ -->
+<section class="part" id="part11">
+  <div class="part-head"><span class="part-no">11</span><div><h2>The ladder of control</h2></div></div>
+  <p class="part-sub">Five ways to change what comes out, cheapest at the bottom</p>
+
+  <div class="layer kid">
+    <p>If the robot is not doing what you want, there are five things you can change. They are stacked like a ladder. The bottom of the ladder is cheap and quick. The top is expensive and slow. Always start at the bottom.</p>
+  </div>
+  <div class="layer pro">
+    <p>The ladder from the sessions, bottom to top: prompt engineering, sampling parameters, context engineering, retrieval augmented generation, fine tuning. The instruction was to start at the bottom and graduate only when you must, and the definition of expensive was explicitly broader than money. It includes the people you need to do the work and keep doing it, the infrastructure, and the ongoing data cleaning and maintenance. Models drift, so a fine tune is a standing commitment rather than a one-time purchase.</p>
+    <p>The exception she named is strategic rather than technical. If you hold a dataset nobody else in the world has, climbing the ladder is how you turn that into a defensible advantage, and combining fine tuning with retrieval may be exactly right. The decision depends on where you are trying to build your intellectual property, not on what the model can technically do.</p>
+  </div>
+
+  <div class="widget" id="w-ladder">
+    <div class="widget-head"><span class="pill">TOOL 7</span> The ladder, rung by rung</div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">Click a rung. Top is most expensive.</p>
+      <div id="ladder-rungs"></div>
+      <div id="ladder-detail" class="card flat" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <h3>The sorting rule you will use most</h3>
+  <div class="layer kid">
+    <p>Here is the question that decides almost everything: <b>is this about how it behaves, or about what it knows?</b></p>
+    <p>How it behaves, meaning your style, your tone, the shape of your sentences, the look of your drawings, is baked in. That is the top of the ladder.</p>
+    <p>What it knows, meaning this week's numbers, today's prices, the current handbook, is looked up. That is the middle of the ladder. If you bake in a fact, the fact goes stale and you have to bake the whole thing again.</p>
+  </div>
+  <div class="layer pro">
+    <p>Behavior, style, tone, and output format are fine tuning candidates. Facts, inventory, documentation, prices, and anything that changes on a business cadence belong in retrieval. The session's reason was blunt: if you put facts into a fine tune, the fine tune goes stale, and you are now paying to retrain continuously to keep facts current.</p>
+    <p>The counterexample she offered matters, because it stops this from being a slogan. In a domain such as healthcare, where responses must use very specific terminology in a very specific way, that company-specific requirement is behavior, not fact, and it does belong in fine tuning. The test is whether the thing changes on a schedule, not whether it is company-specific.</p>
+    <p>On the mechanism side, retrieval splits into two phases. Indexing happens ahead of time: documents are chunked, embedded, and stored in a vector database, and the session noted that in practice people use the phrase retrieval pipeline to mean this indexing half, since the retrieval half only happens when someone asks. Retrieval happens at query time: the question is embedded, a similarity search finds nearest chunks, the top matches are injected into the prompt, and the model answers from them. The real work hiding behind the word chunk is a data pipeline, because the source documents live in different systems and have to be gathered and cleaned first.</p>
+    <p>One honest gap to carry forward. Asked whether retrieval input can be audio and video rather than text, the instructor said multimodal models work a little differently from the text chunking story and deferred the mechanism to later material. If you are building multimodal retrieval, do not assume the text pipeline transfers unchanged. Go and check.</p>
+  </div>
+
+  <div class="widget" id="w-bucket">
+    <div class="widget-head"><span class="pill">TOOL 8</span> Behavior or knowledge?</div>
+    <div class="widget-body">
+      <p style="font-size:.92rem;color:var(--ink-soft)">Sort each item. Think about whether it changes on a schedule.</p>
+      <div id="bucket-items"></div>
+      <div class="btn-row"><button class="btn ghost" type="button" id="bucket-reset">Start over</button></div>
+      <p id="bucket-score" style="font-weight:700;margin-top:10px"></p>
+    </div>
+  </div>
+
+  <div class="callout safe">
+    <b class="h">Start lower than you think</b>
+    For a personal or small team video workflow, the session's advice was to begin with a project workspace holding your reference material, your brand guidelines, and your examples as uploaded files, and to only start thinking about more complex machinery when that stops working. A working project beats an architecture diagram.
+  </div>
+
+  <div class="layer pro">
+    <details class="fold"><summary>On creativity, retrieval, and the thing the class argued about</summary>
+      <div class="inner">
+        <p>A participant asked whether retrieval is only for pulling facts or can also serve creative work. The answer the group converged on is useful for video people specifically. Retrieval systems are evaluated with fact-oriented measures, precision and recall and the rest, so pushing creative latitude through retrieval fights the evaluation. For creative variation, reach for the sampling parameters and the prompt context instead.</p>
+        <p>The counterexample that made it interesting: a design firm whose entire product is a bank of ideas might legitimately index those ideas, cite one, and say it chose the second of fifteen approaches for this bedroom. And a participant's refinement, which the instructor agreed with, is the sharpest version: creativity is fine when it is grounded in a stated fact somewhere in the index, such as the client's logo being blue, so the creative choice has something true underneath it.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp11" data-cp>
+    <label for="cp11"><span class="tag">Checkpoint 11</span> I can place my own problem on the ladder, and justify not climbing one rung higher.</label>
+  </div>
+</section>
+
+<!-- ============ PART 12 ============ -->
+<section class="part" id="part12">
+  <div class="part-head"><span class="part-no">12</span><div><h2>The version trap</h2></div></div>
+  <p class="part-sub">What happens when the model under you changes</p>
+
+  <div class="layer kid">
+    <p>Say you spent real effort teaching a drawing model your exact style. You fed it two hundred of your own pictures and now it draws like you.</p>
+    <p>Then the company releases a new version of that model. Your teaching does not come with you. You do it again. And you pay again.</p>
+    <p>That is not a disaster. It is a thing to know before you start, because it is the difference between a one-time job and a chore that comes back.</p>
+  </div>
+  <div class="layer pro">
+    <p>The instructor's own example was a closed image model she had fine tuned on roughly two hundred images from her books to produce the illustrations in her slides, teaching it her colors, her recurring motifs, her fonts, the expressions on the characters. She was explicit about the constraints that came with it. She cannot see the weights. She can only fine tune on that provider's platform. She cannot host the result anywhere else, so she pays that platform's inference cost with no choice of where to serve it. And when a new version of the base model arrives, the work is done again at additional cost.</p>
+    <p>Her mitigating note, which is equally important and often left out of this argument: fine tuning has become much less expensive as costs have fallen, and the data volumes are smaller than people fear. Two hundred images was her number, and she said fifty can work. For a much larger enterprise build she cited roughly five hundred examples per product category, and noted that providers state their own minimums in the documentation, often around a hundred examples, and that those numbers are not high.</p>
+  </div>
+
+  <blockquote class="quote">
+    "But I cannot look at the weights of this model. I can only do that fine tuning on Google's platform. I cannot even host this model somewhere else."
+    <span class="src">Session 2, on fine tuning a closed model</span>
+  </blockquote>
+
+  <h3>The three questions before you build anything on a model</h3>
+  <div class="grid g3">
+    <div class="card flat">
+      <h4>1. Unique data?</h4>
+      <p style="font-size:.93rem;margin:0">Do you hold proprietary data nobody else has? If yes, a fine tune can become a real advantage. If no, your advantage is somewhere else in your product and you should not spend here.</p>
+    </div>
+    <div class="card flat">
+      <h4>2. Can the data leave?</h4>
+      <p style="font-size:.93rem;margin:0">If it legally or contractually cannot leave your perimeter, that points toward your own model. The session's caveat: hosted interfaces can often be configured for regional restrictions and no training on your data, so check before assuming the only option is self hosting.</p>
+    </div>
+    <div class="card flat">
+      <h4>3. Need version stability?</h4>
+      <p style="font-size:.93rem;margin:0">If a silent model change downstream would break your product, you are at the mercy of someone else's release schedule. That is a real risk with a real maintenance cost attached.</p>
+    </div>
+  </div>
+
+  <div class="callout money">
+    <b class="h">If you do self host, the session's recommendation was open weight</b>
+    Open weight models let you change the weights and keep them. Your fine tuned version stays yours, a new release upstream does not force you to redo the work, and your maintenance plan becomes yours to define. The tradeoff is that you now own the serving infrastructure and the maintenance.
+  </div>
+
+  <h3>The warning worth sitting with</h3>
+  <div class="layer kid">
+    <p>Every few months the base models get better. Things you worked hard to teach them, they start doing on their own. That is good news for you and bad news for anyone whose entire business was that one trick.</p>
+    <p>So every few months, throw away your instructions and try the plain version. You will often find you were explaining something it already knows.</p>
+  </div>
+  <div class="layer pro">
+    <p>The instructor made a direct prediction about product categories whose only differentiation is a thin layer of tuning on top of a base model, naming presentation builders and voice and transcription products as examples, and arguing that a number of them face an existential problem as base models absorb those capabilities. She said companies died in the preceding year for this reason. Treat it as her claim and as a risk framework rather than a settled fact, and apply the test rather than the conclusion.</p>
+    <p><b>The test:</b> if what you are adding on top of the base model is not proprietary data that makes the thing worth defending as intellectual property, you are one base model update away from being absorbed.</p>
+    <p>The operational version of this, which a participant supplied and the instructor agreed with, is maintenance hygiene: periodically empty out your agent instructions and your prompt scaffolding and see what the current model does without them. The complement she added is that people are not being ambitious enough with what they ask models to do, and are still writing prompts the way they wrote them two years ago.</p>
+  </div>
+
+  <blockquote class="quote">
+    "If the fine tuning you're doing is not adding any additional proprietary data that actually makes this thing worth an IP, then you are just a step away from an update to the base model itself."
+    <span class="src">Session 2, on build-versus-wait risk</span>
+  </blockquote>
+
+  <div class="card tint-v">
+    <h3>Apply all of it to your video pipeline</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Layer of your pipeline</th><th>Exposure to a model update</th><th>What protects you</th></tr></thead>
+      <tbody>
+        <tr><td>Your style spec and your skill file</td><td>Very low. It is your text, on your disk.</td><td>Nothing needed. This is your asset.</td></tr>
+        <tr><td>Your example sketches and your raw footage</td><td>None. It is your data.</td><td>Back it up. This is the thing nobody else has.</td></tr>
+        <tr><td>Prompt scaffolding you wrote around a model's weaknesses</td><td>High, and in a good way. Newer models make it unnecessary.</td><td>Re-test quarterly and delete what is no longer needed.</td></tr>
+        <tr><td>A fine tune on a closed image model</td><td>High. New version means doing it again.</td><td>Keep the training set organized so redoing it is cheap, or use open weights.</td></tr>
+        <tr><td>A product whose only feature is this pipeline</td><td>Highest.</td><td>Proprietary data or a proprietary audience. Not a thinner wrapper.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="checkpoint">
+    <input type="checkbox" id="cp12" data-cp>
+    <label for="cp12"><span class="tag">Checkpoint 12</span> I know which parts of my pipeline survive a model update and which do not, and I have a date in the calendar to re-test my prompts.</label>
+  </div>
+</section>
+
+<!-- ============ QUEST ============ -->
+<section class="part" id="quest">
+  <div class="part-head"><span class="part-no" style="background:var(--coral);color:#fff">&#9733;</span><div><h2>Boss quest: your own three hour build</h2></div></div>
+  <p class="part-sub">The assignment the class was given, written out as a run sheet</p>
+
+  <p>The instruction from the session was direct: pick the thing you do every day, sit with it for two or three hours, and come out with a skill. The video case only matters if you make videos. The pattern matters either way. Here is that assignment with the clock attached.</p>
+
+  <div class="card">
+    <h3>Hour zero, fifteen minutes: choose</h3>
+    <p style="margin-bottom:.4rem">Pick a task that is <b>weekly or more often</b>, <b>yours to define</b>, and <b>boring in a way you can describe</b>. Good candidates: editing a recording into a short video, turning a long document into a standard summary, building the same weekly report, organizing files by a scheme only you understand, preparing a lesson in a format you always use.</p>
+    <p style="margin:0"><b>Bad candidates for a first build:</b> anything with legal or safety consequences if it goes wrong, anything touching other people's private data, and anything you only do twice a year.</p>
+  </div>
+
+  <div class="card">
+    <h3>Hour one: spec and first sample</h3>
+    <ol>
+      <li>Make the working folder. Put one real input in it. Grant access to that folder only.</li>
+      <li>Dictate the brief out loud. Do not type it. Ramble.</li>
+      <li>Paste in your spec from Part 4. End the message with: let's discuss, I am not sure this is right, give me a few options.</li>
+      <li>Answer its questions. Those questions are the parts of your process you never wrote down.</li>
+      <li>Ask for <b>one artifact only.</b> One frame, one page, one section.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Hour two: correct, and keep the thread</h3>
+    <ol>
+      <li>Say precisely what is wrong. Not "I don't love it." Instead: the orange is wrong, use this hex. Three seconds is too fast here, make it five on explanation beats.</li>
+      <li>Expand the gate: one beat sequence, then twenty seconds with real audio.</li>
+      <li>Stay in the same conversation. You are accumulating taste and that is the point.</li>
+      <li>Write down every correction you make. That list is the real content of your skill file.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Hour three: freeze and hand off</h3>
+    <ol>
+      <li>Say: take everything we worked out and write it as a reusable skill, including the corrections I made and why.</li>
+      <li>Read the skill file. Fix the parts that describe your taste wrongly. This is editing, not generating, and you are the only one who can do it.</li>
+      <li>Start a <b>fresh conversation</b> on a <b>cheaper model</b>, call the skill on a new input, and walk away.</li>
+      <li>Compare the result against your golden set from Part 10. Note what the cheap model got wrong. Those notes are version two of the skill.</li>
+    </ol>
+  </div>
+
+  <div class="sticky-note">
+    <b>What done looks like.</b> Not a perfect video. A file on your disk that describes how you work, and proof that a cheap model can follow it without you in the room. The video is this week. The file is every week after.
+  </div>
+</section>
+<!-- ============ QUIZ ============ -->
+<section class="part" id="quiz">
+  <div class="part-head"><span class="part-no" style="background:var(--teal);color:#fff">?</span><div><h2>Final check: fifteen questions</h2></div></div>
+  <p class="part-sub">Every answer is explained, whether you get it right or not</p>
+
+  <div class="widget">
+    <div class="widget-head"><span class="pill">FINAL</span> Pick one answer per question</div>
+    <div class="widget-body">
+      <div id="quiz-items"></div>
+      <div class="btn-row">
+        <button class="btn primary" type="button" id="quiz-grade">Score it</button>
+        <button class="btn ghost" type="button" id="quiz-reset">Clear</button>
+      </div>
+      <div id="quiz-result" class="callout tip" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="part" id="glossary">
+  <div class="part-head"><span class="part-no" style="background:var(--violet);color:#fff">A</span><div><h2>Glossary</h2></div></div>
+  <p class="part-sub">The plain version and the professional version of every term, side by side</p>
+
+  <p>This table deliberately shows both columns at once whatever reading mode you are in, because being able to move between the two is the actual skill. If you can say the left column to a colleague who is nervous about all this, and the right column to a procurement committee, you can lead this work.</p>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th style="width:17%">Term</th><th style="width:40%">Plain</th><th>Professional</th></tr></thead>
+    <tbody>
+      <tr><td><b>Token</b></td><td>A piece of a word. Models read and write in pieces, not letters, and you are billed per piece.</td><td>The unit of text after tokenization. Pricing, context limits, and throughput are all denominated in tokens, so it is the unit every cost conversation runs in.</td></tr>
+      <tr><td><b>Context window</b></td><td>How much the model can hold in its head at once during a conversation.</td><td>The maximum span of tokens the model attends over in one call. Everything in it is billed on every call, and attention over long spans is uneven, so capacity is not the same as usable capacity.</td></tr>
+      <tr><td><b>Autoregression</b></td><td>It writes one piece at a time, and each piece it writes gets added to what it is reading.</td><td>Sequential generation where each produced token re-enters the input for the next step. This is why generation is the expensive side and why history compounds.</td></tr>
+      <tr><td><b>Thinking tokens</b></td><td>The model working something out privately before answering. You pay for that too.</td><td>Internal reasoning tokens on reasoning models, billed at the output rate. Pricing documentation is often vague about how they are counted, so treat the reasoning budget as a dial to cap rather than a line to forecast precisely.</td></tr>
+      <tr><td><b>Pre-training</b></td><td>The enormous, expensive reading phase where a model learns language from a mountain of text. You will almost certainly never do this.</td><td>Training a base model on a large corpus. Capital intensive, with heavy data cleaning and deduplication. Enterprises consume someone else's pre-trained model rather than producing one.</td></tr>
+      <tr><td><b>Fine tuning</b></td><td>Teaching an existing model your particular way of doing something, by showing it lots of your examples.</td><td>Adjusting model weights on your data. In practice usually parameter efficient: freeze the base model and train a small set of additional weights, often as task-specific adapters, which is why it costs far less than training everything.</td></tr>
+      <tr><td><b>Adapter</b></td><td>A small add-on that changes how the model behaves for one job, without rebuilding the whole model.</td><td>A small trainable module layered on a frozen base. One per use case, legal, support, summarization, each priced separately and each cheap relative to full fine tuning.</td></tr>
+      <tr><td><b>Distillation</b></td><td>A big clever model teaches a small model by answering its questions until the small one can handle that topic alone.</td><td>Teacher to student transfer, typically via supervised fine tuning on teacher outputs. Not the same as fine tuning the original model, though it produces fine-tuning-like effects on the student.</td></tr>
+      <tr><td><b>RAG</b></td><td>Looking things up while answering, instead of trying to remember everything.</td><td>Retrieval augmented generation. Index phase: chunk, embed, store in a vector database. Query phase: embed the question, similarity search, inject top chunks, generate. Retrieval happens at query time, which is exactly why it stays current and a fine tune does not.</td></tr>
+      <tr><td><b>Embedding</b></td><td>Turning a piece of text into a list of numbers, so similar things end up near each other.</td><td>A dense vector representation whose geometry encodes similarity. Both your documents and the incoming question are embedded into the same space so nearest-neighbour search can find relevant chunks.</td></tr>
+      <tr><td><b>Vector database</b></td><td>A special filing cabinet for those number lists, built for finding nearest matches fast.</td><td>Storage and index optimized for approximate nearest neighbour search over embeddings.</td></tr>
+      <tr><td><b>Chunk</b></td><td>A bite-sized piece of a document.</td><td>A unit of indexed text. Chunking strategy, size, and overlap are among the highest leverage retrieval decisions, and the step that precedes it, gathering and cleaning documents from separate systems, is a data pipeline in its own right.</td></tr>
+      <tr><td><b>Golden dataset</b></td><td>A test sheet written by hand by people, used to check quality and never used for practice.</td><td>Human curated, hand written evaluation examples. Never trained on. Split and held out, conventionally around twenty percent retained for testing, and used to compare candidate models under identical conditions.</td></tr>
+      <tr><td><b>Eval</b></td><td>Running your test sheet and recording the result instead of guessing.</td><td>Systematic measurement of output quality against a fixed set. Run them before you choose a model, after every pipeline change, and on every model upgrade.</td></tr>
+      <tr><td><b>Inference</b></td><td>The model actually doing the work for you. The part you pay for every single time.</td><td>Serving. Either per transaction on someone else's API, or infrastructure you own for a model you host. One of the three places money leaves, alongside training data preparation and tuning.</td></tr>
+      <tr><td><b>Parameters</b></td><td>The adjustable numbers inside a model. More is not automatically better for your job.</td><td>Learned weights. Count correlates with breadth of general capability, not with accuracy on a narrow task. Conflating parameter count with accuracy is the most common reasoning error in model selection.</td></tr>
+      <tr><td><b>Small language model</b></td><td>A smaller model that knows less about the world and more about one thing.</td><td>A compact model, typically trained or tuned for a domain. Combined with retrieval it frequently outperforms a frontier model plus retrieval in production on cost and quality together, because the general world knowledge was never needed.</td></tr>
+      <tr><td><b>Quantization</b></td><td>Shrinking a model so it fits on cheaper hardware.</td><td>Reducing numeric precision of weights to cut memory footprint and serving cost. Relevant only when you host.</td></tr>
+      <tr><td><b>Open weight</b></td><td>A model whose insides you are allowed to keep and change.</td><td>Weights you can modify and host. Your fine tune persists across upstream releases and your maintenance plan is yours to set. Contrast with closed models, where tuning happens on the provider's platform, the result cannot be hosted elsewhere, and a new base version means redoing the work.</td></tr>
+      <tr><td><b>Model routing</b></td><td>Sending easy jobs to the cheap helper and hard jobs to the expensive one.</td><td>Rule-based or learned dispatch across a model tier, via a gateway or your own logic. The single highest leverage structural cost lever once output length is already controlled.</td></tr>
+      <tr><td><b>Prompt caching</b></td><td>Not paying full price to re-send the same opening instructions over and over.</td><td>Reuse of computation over a stable prompt prefix. Pays off when a long system preamble or standing instruction set is repeated across many calls.</td></tr>
+      <tr><td><b>Temperature, top-p, top-k</b></td><td>Dials that decide how predictable or surprising the output is.</td><td>Sampling parameters. The second rung of the control ladder: no infrastructure cost, no data cost, and the right place to look for creative variation before reaching for retrieval or tuning.</td></tr>
+      <tr><td><b>Query, key, value</b></td><td>Three attributes each word gets, used to work out which other words it relates to.</td><td>The projections inside attention. Query and key interact to produce scores that weight values, establishing each token's relationship to every other token in context. Worth understanding conceptually, not worth the mathematics unless you are building models rather than using them.</td></tr>
+      <tr><td><b>Multimodal</b></td><td>A model that can handle pictures, sound, or video, not only text.</td><td>Models accepting non-text modalities. Note the honest gap from the source sessions: multimodal handling differs from the text chunking story and the mechanism was deferred, so verify before assuming a text retrieval design transfers to audio or video.</td></tr>
+      <tr><td><b>Skill</b></td><td>A written recipe the helper can follow, saved as a file so you do not have to explain it again.</td><td>A durable, editable specification of a process, invoked by name. The artifact that separates discovery cost from execution cost, and the reason a cheaper model can do work that previously required a larger one.</td></tr>
+      <tr><td><b>ROI</b></td><td>Was it worth it. Benefits minus what it cost, divided by what it cost.</td><td>(benefits - cost) / cost, against a KPI chosen before the build. Only four underlying levers exist: reduce cost, increase revenue, save time, reduce risk. A project without one named is unfundable past the pilot.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============ SOURCES ============ -->
+<section class="part" id="sources">
+  <div class="part-head"><span class="part-no" style="background:var(--paper-2)">&#9998;</span><div><h2>Where this came from, and what to verify yourself</h2></div></div>
+
+  <div class="card">
+    <p><b>Source.</b> Everything taught here is drawn from two transcripts of a live cohort session on building with AI, covering a video editing workflow built in an agentic coding tool, the economics of model usage, and the decisions enterprises face between hosted APIs and their own models. Quotations are from those transcripts and are attributed to the instructor and participants by role rather than by name. The video workflow, the sixteen second test, the two day build, the skill handoff from an expensive to a cheaper model, the golden dataset examples, and the fine tuning constraints are all hers, recounted from her own practice.</p>
+    <p><b>What is deliberately not here.</b> No prices. The sessions gave a ratio, output running around four to six times input, and the direction of that ratio is the durable lesson. Published per-token prices change, so the calculators on this page take your numbers rather than inventing any. Before you build a budget, open your provider's current pricing page and put those figures in.</p>
+    <p><b>Claims to treat as claims.</b> The prediction that a set of thin-wrapper products faces an existential problem as base models improve is the instructor's assessment, offered with examples, and is presented here as a risk framework rather than a forecast to rely on. The reported data volumes for fine tuning, roughly two hundred images in her own case and as few as fifty, and roughly five hundred examples per category in a larger enterprise build, are her figures from specific projects, not general minimums. Your provider documents its own minimums. Check them.</p>
+    <p style="margin:0"><b>One gap kept visible on purpose.</b> When a participant asked whether retrieval could take audio and video rather than text, the answer was that multimodal models work somewhat differently and the detail was deferred to later material. That gap is noted in Part 11 rather than filled in with a guess, which is also the habit this module is trying to teach.</p>
+  </div>
+
+  <div class="sticky-note">
+    <b>If you take one thing.</b> The expensive part of this work is discovering how you want it done. Do that once, with a model good enough to argue with you, write the answer down, and then let something cheap do the work forever.
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><b>The Doodle Lab</b> &middot; an interactive module on making and editing video with agentic AI. Two reading levels, twelve parts, eight tools. Nothing you type on this page is sent anywhere.</p>
+    <p style="margin:0"><a href="#part0">Back to the top</a></p>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- storage helpers, safe ---------------- */
+var KEY="doodle-lab-v1";
+function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):{};}catch(e){return {};}}
+function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+var state=load();
+
+/* ---------------- mode switch ---------------- */
+var modeBtns=document.querySelectorAll(".switch button");
+function setMode(m){
+  document.body.className="mode-"+m;
+  modeBtns.forEach(function(b){b.setAttribute("aria-pressed", b.dataset.mode===m?"true":"false");});
+  state.mode=m; save(state);
+}
+modeBtns.forEach(function(b){b.addEventListener("click",function(){setMode(b.dataset.mode);});});
+setMode(state.mode||"kid");
+
+/* ---------------- checkpoints ---------------- */
+var cps=document.querySelectorAll("[data-cp]");
+function paint(){
+  var done=0; cps.forEach(function(c){if(c.checked)done++;});
+  var pct=cps.length?Math.round(done/cps.length*100):0;
+  document.getElementById("pbar").style.width=pct+"%";
+  document.getElementById("ptext").textContent=done+" / "+cps.length;
+}
+cps.forEach(function(c){
+  if(state["cp_"+c.id])c.checked=true;
+  c.addEventListener("change",function(){state["cp_"+c.id]=c.checked;save(state);paint();});
+});
+paint();
+
+/* ---------------- comic strip panels ---------------- */
+document.querySelectorAll("#strip .panel").forEach(function(p){
+  p.addEventListener("click",function(){
+    p.setAttribute("aria-expanded", p.getAttribute("aria-expanded")==="true"?"false":"true");
+  });
+});
+
+/* ---------------- TOOL 1: sorter ---------------- */
+var sorterData=[
+  {q:"Suggest three ways to make my intro shorter.",a:"chat",why:"Words come back to you and nothing gets touched. A chat window is cheaper and faster."},
+  {q:"Turn this twenty minute recording into a timed transcript.",a:"agent",why:"Something has to run a program over the audio. This is the exact job that made a coding agent necessary in the class example."},
+  {q:"Explain what ffmpeg is and when people use it.",a:"chat",why:"An explanation is just words. No files involved."},
+  {q:"Rename two hundred clips to match my numbering scheme.",a:"agent",why:"It touches files on disk, repeatedly, and has to verify it worked."},
+  {q:"Write a sixty second script about photosynthesis for ten year olds.",a:"chat",why:"Pure generation. Nothing to install, nothing to execute."},
+  {q:"Install whatever you need and render me a sixteen second test.",a:"agent",why:"Installing and rendering are actions. In the session the agent worked out it needed ffmpeg, node and Python, and asked permission before installing."}
+];
+function buildSorter(){
+  var box=document.getElementById("sorter-items"); box.innerHTML="";
+  sorterData.forEach(function(item,i){
+    var d=document.createElement("div"); d.className="card flat"; d.style.margin="10px 0";
+    d.innerHTML='<p style="font-weight:700;margin:0 0 .5rem">'+(i+1)+'. '+item.q+'</p>'+
+      '<div class="btn-row" style="margin-top:0">'+
+      '<button class="btn" type="button" data-v="chat">Chat window</button>'+
+      '<button class="btn" type="button" data-v="agent">Agent with tools</button>'+
+      '</div><div class="feedback" role="status"></div>';
+    var fb=d.querySelector(".feedback");
+    d.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        var ok=b.dataset.v===item.a;
+        d.querySelectorAll("button").forEach(function(x){x.disabled=true;x.style.opacity=.75;});
+        b.style.opacity=1;
+        fb.className="feedback show "+(ok?"ok":"no");
+        fb.innerHTML="<b>"+(ok?"Yes. ":"Not quite. ")+"</b>"+item.why;
+        item.answered=ok?1:0; scoreSorter();
+      });
+    });
+    box.appendChild(d);
+  });
+  scoreSorter();
+}
+function scoreSorter(){
+  var n=0,t=0;
+  sorterData.forEach(function(i){if(i.answered!==undefined){t++;n+=i.answered;}});
+  document.getElementById("sorter-score").textContent = t? ("Right so far: "+n+" of "+t) : "";
+}
+document.getElementById("sorter-reset").addEventListener("click",function(){
+  sorterData.forEach(function(i){delete i.answered;});buildSorter();
+});
+buildSorter();
+
+/* ---------------- TOOL 2: prompt repair ---------------- */
+var promptParts={
+  role:"You are a motion graphics editor who works in a hand drawn sketch style.",
+  task:"Turn the recording in raw/ into a finished vertical video that follows what I say in the narration.",
+  constraints:"Constraints: a visual change at least every 3 seconds. Only the five colours in style/palette.txt. Nothing important inside the outer 8% of the frame. 9:16. Maximum 7 words on any card.",
+  examples:"Examples: six of my own sketches in style/, and out/april-video.mp4 which I was happy with. Match those, not a generic illustration style.",
+  discuss:"Let's discuss before you build. I'm not sure this is the right approach. Give me two or three options and tell me what you would change about my constraints."
+};
+var promptOrder=["role","task","constraints","examples","discuss"];
+var promptOn={};
+function paintPrompt(){
+  var base="make my video look nice and modern";
+  var lines=[];
+  promptOrder.forEach(function(k){ if(promptOn[k]) lines.push(promptParts[k]); });
+  var out=document.getElementById("prompt-out");
+  if(!lines.length){ out.textContent=base; }
+  else { out.textContent=lines.join("\n\n"); }
+  var n=Object.keys(promptOn).filter(function(k){return promptOn[k];}).length;
+  var v=document.getElementById("prompt-verdict");
+  var msgs=[
+    "Right now this is an opinion about a result, not an instruction. The model has to guess on every single dimension, and you will pay output tokens to correct every guess.",
+    "Better. Still guessing on most things.",
+    "Getting usable. Keep going, the constraints are where the real information lives.",
+    "Now it can actually check its own work against numbers.",
+    "Strong. The examples do what adjectives cannot.",
+    "This is the version that gets you questions back instead of a wrong video. The last line is the one that turns an order-taker into a collaborator."
+  ];
+  v.textContent=msgs[n];
+}
+document.querySelectorAll("#prompt-chips .chip").forEach(function(c){
+  c.addEventListener("click",function(){
+    var k=c.dataset.k; promptOn[k]=!promptOn[k];
+    c.setAttribute("aria-pressed",promptOn[k]?"true":"false"); paintPrompt();
+  });
+});
+paintPrompt();
+
+/* ---------------- TOOL 3: spec builder ---------------- */
+var sp={
+  subject:"sp-subject",style:"sp-style",colors:"sp-colors",fonts:"sp-fonts",
+  never:"sp-never",examples:"sp-examples",check:"sp-check"
+};
+function v(id){var e=document.getElementById(id);return e?e.value.trim():"";}
+function bindRange(id,outId){
+  var r=document.getElementById(id),o=document.getElementById(outId);
+  function u(){o.textContent=r.value;} r.addEventListener("input",u); u();
+}
+bindRange("sp-beat","sp-beat-out");
+bindRange("sp-safe","sp-safe-out");
+
+function specText(){
+  var beat=document.getElementById("sp-beat").value;
+  var safe=document.getElementById("sp-safe").value;
+  var ratio=document.getElementById("sp-ratio").value;
+  function line(label,val,fallback){ return label+": "+(val||fallback); }
+  return [
+    "# STYLE SPEC",
+    "",
+    line("What this is", v(sp.subject), "[one line: what the video is and how long]"),
+    "",
+    "## Hard rules a program can check",
+    "- Visual change at least every "+beat+" seconds",
+    "- Frame: "+ratio,
+    "- Keep all text and key subjects out of the outer "+safe+"% of the frame",
+    "- Colours: "+(v(sp.colors)||"[list exact values, not a vibe]"),
+    "- Type: "+(v(sp.fonts)||"[one typeface, and a maximum words per card]"),
+    "",
+    "## Style, shown not described",
+    "- Described as: "+(v(sp.style)||"[concrete, e.g. pencil outlines, no fills, slight wobble]"),
+    "- Examples live in: "+(v(sp.examples)||"[path to your own reference files]"),
+    "- Match the examples, not a generic version of the words above.",
+    "",
+    "## Never",
+    "- "+(v(sp.never)||"[the list that saves you: no stock photos, no text over faces, etc.]"),
+    "",
+    "## Done means",
+    "- "+(v(sp.check)||"[how you will know it worked, from the outside]"),
+    "",
+    "## Notes",
+    "- Platform constraints above were checked on: [date]. Re-check when the platform changes.",
+    "- Ask me before inventing anything not covered here."
+  ].join("\n");
+}
+document.getElementById("sp-build").addEventListener("click",function(){
+  document.getElementById("sp-out").value=specText();
+});
+document.getElementById("sp-example").addEventListener("click",function(){
+  document.getElementById("sp-subject").value="A weekly explainer video, me talking to camera, 3 to 6 minutes";
+  document.getElementById("sp-style").value="Hand drawn sketch, pencil outlines, no gradients, slight wobble on the lines";
+  document.getElementById("sp-colors").value="ink #16120E, coral #D8451F, sun #F2B705, teal #136B5E, paper #FBF7F0";
+  document.getElementById("sp-fonts").value="One bold sans for titles, maximum 7 words per card";
+  document.getElementById("sp-never").value="No stock photography, no zoom bounce transitions, no text over a face, no music under narration";
+  document.getElementById("sp-examples").value="style/ holds 6 of my own sketches plus one video I was happy with";
+  document.getElementById("sp-check").value="Someone who follows me can tell it is mine with the sound off";
+  document.getElementById("sp-beat").value=3; document.getElementById("sp-beat-out").textContent="3";
+  document.getElementById("sp-safe").value=8; document.getElementById("sp-safe-out").textContent="8";
+  document.getElementById("sp-out").value=specText();
+});
+function copyFrom(id,btn){
+  var ta=document.getElementById(id);
+  if(!ta.value){ btn.textContent="Nothing to copy"; setTimeout(function(){btn.textContent="Copy";},1400); return; }
+  ta.select();
+  var ok=false;
+  try{ ok=document.execCommand("copy"); }catch(e){ ok=false; }
+  if(!ok && navigator.clipboard){ navigator.clipboard.writeText(ta.value).catch(function(){}); ok=true; }
+  btn.textContent= ok? "Copied" : "Select and copy";
+  setTimeout(function(){btn.textContent="Copy";},1600);
+}
+document.getElementById("sp-copy").addEventListener("click",function(){copyFrom("sp-out",this);});
+
+/* ---------------- TOOL 4: burn meter ---------------- */
+function burn(){
+  var full=Math.max(1,+document.getElementById("bn-cost").value||1);
+  var rounds=Math.max(1,+document.getElementById("bn-rounds").value||1);
+  var frac=Math.min(100,Math.max(1,+document.getElementById("bn-frac").value||1))/100;
+  var naive=full*rounds;                 // full render every round
+  var gated=full*frac*(rounds-1)+full;   // samples for every round but the last, then one full render
+  var saved=naive-gated;
+  var pct=naive? Math.round(saved/naive*100):0;
+  var st=document.getElementById("bn-stats");
+  st.innerHTML=
+    '<div class="stat"><b>'+fmt(naive)+'</b><span>no gates</span></div>'+
+    '<div class="stat"><b>'+fmt(gated)+'</b><span>sample first</span></div>'+
+    '<div class="stat"><b>'+fmt(saved)+'</b><span>saved</span></div>'+
+    '<div class="stat"><b>'+pct+'%</b><span>cut from the bill</span></div>';
+  var max=Math.max(naive,gated)||1;
+  document.getElementById("bn-bars").innerHTML=
+    bar("no gates", naive/max, "var(--coral)", fmt(naive))+
+    bar("gated", gated/max, "var(--teal)", fmt(gated));
+  document.getElementById("bn-note").innerHTML=
+    "With <b>"+rounds+"</b> rounds of feedback, gating turns "+fmt(naive)+" into "+fmt(gated)+
+    ". The more rounds you need, and the more honest people are about needing several, the bigger the gap. "+
+    "And notice the shape: gating does not make the final render cheaper. It makes the <i>learning</i> cheaper.";
+}
+function bar(label,ratio,color,val){
+  return '<div class="turnbar"><span class="lbl">'+label+'</span>'+
+   '<span class="track"><span style="width:'+(ratio*100)+'%;background:'+color+'"></span></span>'+
+   '<span style="width:70px;text-align:right">'+val+'</span></div>';
+}
+function fmt(n){
+  if(n>=1000000) return (n/1000000).toFixed(2)+"M";
+  if(n>=1000) return (n/1000).toFixed(n>=10000?0:1)+"k";
+  return (Math.round(n*100)/100).toString();
+}
+["bn-cost","bn-rounds","bn-frac"].forEach(function(id){
+  document.getElementById(id).addEventListener("input",burn);
+});
+burn();
+
+/* ---------------- TOOL 5: skill generator ---------------- */
+document.getElementById("sk-build").addEventListener("click",function(){
+  var name=v("sk-name")||"my-workflow";
+  var trig=v("sk-trigger")||"run my workflow";
+  var beat=document.getElementById("sp-beat").value;
+  var safe=document.getElementById("sp-safe").value;
+  var ratio=document.getElementById("sp-ratio").value;
+  var body=[
+    "---",
+    "name: "+name,
+    "description: Produces a finished video from a raw recording, in my style. Use when I say \""+trig+"\" or ask for this week's video.",
+    "---",
+    "",
+    "# "+name,
+    "",
+    "## When to use this",
+    "When I drop a raw recording into raw/ and ask for the video. Do not use this for anything that is not my own recording.",
+    "",
+    "## What I always want",
+    (v(sp.subject)||"[what the video is]"),
+    "",
+    "## Hard rules, check these yourself before showing me anything",
+    "- Visual change at least every "+beat+" seconds",
+    "- Frame: "+ratio,
+    "- Nothing important inside the outer "+safe+"% of the frame",
+    "- Colours: "+(v(sp.colors)||"[exact values]"),
+    "- Type: "+(v(sp.fonts)||"[typeface and word limit]"),
+    "- Never: "+(v(sp.never)||"[the never list]"),
+    "",
+    "## Style",
+    (v(sp.style)||"[concrete description]"),
+    "Reference examples: "+(v(sp.examples)||"style/"),
+    "Match the examples. If the examples and the words above disagree, follow the examples and tell me.",
+    "",
+    "## Steps",
+    "1. Copy the newest file from raw/ into the working area. Never modify the original.",
+    "2. Extract the audio and produce a timed transcript into transcript/.",
+    "3. Split the narration into beats using the interval above. List the beats for me if this is a new kind of recording.",
+    "4. For each beat, decide what image serves the sentence. Draw from the style references.",
+    "5. Render ONE frame first and stop. Wait for me.",
+    "6. On my go-ahead, render a "+(beat*5)+" second sequence with real audio and stop again.",
+    "7. On my go-ahead, render in full to out/ with a dated filename.",
+    "",
+    "## Checks to run before telling me it is done",
+    "- Every colour used maps to the declared palette",
+    "- No gap longer than "+beat+" seconds between visual changes",
+    "- No text inside the safe margin",
+    "- Captions match the transcript, and names are spelled correctly",
+    "- Report any check you could not run, rather than skipping it quietly",
+    "",
+    "## Cost rules",
+    "- Do not render in full without my go-ahead.",
+    "- Keep your messages to me short. Report what you did, not how you felt about it.",
+    "- If something is ambiguous, ask one question rather than producing a full version I will reject.",
+    "",
+    "## Done means",
+    (v(sp.check)||"[your external test]"),
+    "",
+    "## Changelog",
+    "- v1: first version, generated from my style spec. Corrections from the next real run go here."
+  ].join("\n");
+  document.getElementById("sk-out").value=body;
+});
+document.getElementById("sk-copy").addEventListener("click",function(){copyFrom("sk-out",this);});
+
+/* ---------------- TOOL 6: context accumulation sandbox ---------------- */
+function num(id){return +document.getElementById(id).value||0;}
+function runCost(opts){
+  var turns=opts.turns, sys=opts.sys, uin=opts.uin, uout=opts.uout, retr=opts.retr, reset=opts.reset;
+  var rows=[],totIn=0,totOut=0;
+  for(var i=0;i<turns;i++){
+    var p = reset>0 ? (i % reset) : i;            // turns of history carried
+    var hist = p*(uin+uout+retr);
+    var tin = sys + retr + uin + hist;
+    var tout = uout;
+    totIn+=tin; totOut+=tout;
+    rows.push({t:i+1,inTok:tin,outTok:tout});
+  }
+  return {rows:rows,totIn:totIn,totOut:totOut,
+    cost:(totIn/1e6)*opts.rin + (totOut/1e6)*opts.rout};
+}
+function money(n){
+  if(n>=100) return "$"+n.toFixed(0);
+  if(n>=1) return "$"+n.toFixed(2);
+  return "$"+n.toFixed(4);
+}
+function cost(){
+  var base={
+    turns:Math.min(200,Math.max(1,num("ct-turns"))), sys:num("ct-sys"), uin:Math.max(1,num("ct-uin")),
+    uout:Math.max(1,num("ct-uout")), retr:num("ct-retr"), reset:Math.max(0,num("ct-reset")),
+    rin:num("ct-rin"), rout:num("ct-rout")
+  };
+  var a=runCost(base);
+  var lastRow=a.rows[a.rows.length-1];
+  var lastCost=(lastRow.inTok/1e6)*base.rin + (lastRow.outTok/1e6)*base.rout;
+  var firstRow=a.rows[0];
+  var firstCost=(firstRow.inTok/1e6)*base.rin + (firstRow.outTok/1e6)*base.rout;
+  var capped=Object.assign({},base,{uout:Math.max(1,num("ct-cap"))});
+  var b=runCost(capped);
+  var both=Object.assign({},capped,{reset:5});
+  var c=runCost(both);
+
+  document.getElementById("ct-stats").innerHTML=
+    '<div class="stat"><b>'+a.totIn.toLocaleString()+'</b><span>input billed</span></div>'+
+    '<div class="stat"><b>'+a.totOut.toLocaleString()+'</b><span>output billed</span></div>'+
+    '<div class="stat"><b>'+money(a.cost)+'</b><span>total cost</span></div>'+
+    '<div class="stat"><b>'+money(a.cost/base.turns)+'</b><span>avg per turn</span></div>'+
+    '<div class="stat"><b>'+money(firstCost)+'</b><span>turn 1</span></div>'+
+    '<div class="stat"><b>'+money(lastCost)+'</b><span>last turn</span></div>'+
+    '<div class="stat"><b>'+(firstCost? (Math.round(lastCost/firstCost*10)/10+"x") : "-")+'</b><span>growth</span></div>';
+
+  var max=0; a.rows.forEach(function(r){max=Math.max(max,r.inTok+r.outTok);});
+  var show=a.rows.length<=26? a.rows : a.rows.filter(function(r,i){return i%Math.ceil(a.rows.length/26)===0;});
+  var html="";
+  show.forEach(function(r){
+    var tot=r.inTok+r.outTok;
+    html+='<div class="turnbar"><span class="lbl">turn '+r.t+'</span><span class="track">'+
+      '<span class="in" style="width:'+(r.inTok/max*100)+'%"></span>'+
+      '<span class="out" style="width:'+(r.outTok/max*100)+'%"></span>'+
+      '</span><span style="width:74px;text-align:right">'+tot.toLocaleString()+'</span></div>';
+  });
+  document.getElementById("ct-bars").innerHTML=html;
+
+  var s1=a.cost? Math.round((1-b.cost/a.cost)*100):0;
+  var s2=a.cost? Math.round((1-c.cost/a.cost)*100):0;
+  document.getElementById("ct-compare").innerHTML=
+    '<b class="h">What the two cheapest levers are worth here</b>'+
+    '<table style="margin:0"><tbody>'+
+    '<tr><td>As configured</td><td style="text-align:right"><b>'+money(a.cost)+'</b></td><td style="text-align:right">-</td></tr>'+
+    '<tr><td>Answers capped at '+num("ct-cap").toLocaleString()+' tokens</td><td style="text-align:right"><b>'+money(b.cost)+'</b></td><td style="text-align:right">'+(s1>0?("-"+s1+"%"):"+")+'</td></tr>'+
+    '<tr><td>Capped answers plus a fresh thread every 5 turns</td><td style="text-align:right"><b>'+money(c.cost)+'</b></td><td style="text-align:right">'+(s2>0?("-"+s2+"%"):"+")+'</td></tr>'+
+    '</tbody></table>'+
+    '<p style="margin:.6rem 0 0;font-size:.9rem">Capping the answer shrinks the expensive side <i>and</i> shrinks everything the next turn has to re-read, which is why it pays twice. Watch the last turn against the first: nothing about your question changed, only the weight it is dragging.</p>'+
+    '<p style="margin:.4rem 0 0;font-size:.82rem;color:var(--ink-faint)">Assumption shown so you can argue with it: history carries forward your messages, its answers, and chunks retrieved on earlier turns. Standing instruction files are billed on every call. Thinking tokens are not modelled separately here, so on a reasoning model treat this as a floor.</p>';
+}
+["ct-rin","ct-rout","ct-sys","ct-turns","ct-uin","ct-uout","ct-retr","ct-cap","ct-reset"].forEach(function(id){
+  document.getElementById(id).addEventListener("input",cost);
+});
+cost();
+
+/* ---------------- TOOL 7: ladder ---------------- */
+var ladder=[
+  {n:"5. Fine tuning",cost:"Highest",kid:"Teach the model your way of doing things by showing it hundreds of your own examples.",
+   pro:"Changes weights, usually by training small adapters over a frozen base. Costs people, infrastructure, data preparation and ongoing maintenance, because models drift. Only justified when you hold data nobody else has, or when a behaviour requirement is genuinely non-negotiable.",
+   vid:"Train an image model on 200 of your own sketches so every frame comes out in your hand.",
+   when:"Behaviour, style, tone, format. Never facts that change."},
+  {n:"4. Retrieval",cost:"High",kid:"Give it a library it can look things up in while it works.",
+   pro:"Index documents as embeddings in a vector store, then at query time embed the question, search for nearest chunks, inject the top matches and generate. The hidden cost is the data pipeline that gathers and cleans documents from separate systems before anything gets chunked.",
+   vid:"A library of your past scripts, brand guidelines and product facts that the video pipeline can cite.",
+   when:"Facts, documents, inventory, anything that changes on a business cadence."},
+  {n:"3. Context engineering",cost:"Medium",kid:"Hand it the right background material at the start.",
+   pro:"Curate what goes into the window: reference files, brand material, examples, prior decisions. Cheap for an individual. In an enterprise the material is scattered across document stores and silos, and building the context layer is where real money goes.",
+   vid:"A project workspace holding your palette, your example sketches and your last three scripts.",
+   when:"Start here for personal and small team work. Most people never need to go higher."},
+  {n:"2. Sampling parameters",cost:"Low",kid:"Turn the dials that decide how predictable or surprising it is.",
+   pro:"Temperature, top-p, top-k. No extra infrastructure, no data work, no additional cost beyond the call you were already making. The right first stop when you want creative variation.",
+   vid:"Loosen the dials for idea generation, tighten them for anything that must stay on-brand.",
+   when:"Whenever output feels too bland or too chaotic."},
+  {n:"1. Prompt engineering",cost:"Lowest",kid:"Say what you want more clearly, with rules and examples.",
+   pro:"Free beyond the call itself. Changeable in minutes. Keep prompts in a repository so that when a model is updated you can re-run them and evaluate rather than rediscovering what worked. The tradeoff is dependence on a model you do not control.",
+   vid:"Role, task, constraints, examples, and an invitation to push back. Part 3 of this module.",
+   when:"Always first. If this gets you there, you are finished."}
+];
+function buildLadder(){
+  var box=document.getElementById("ladder-rungs"); box.innerHTML="";
+  ladder.forEach(function(r,i){
+    var b=document.createElement("button");
+    b.type="button"; b.className="opt"; b.style.fontWeight="700";
+    b.innerHTML=r.n+' <span style="float:right;font-weight:400;font-size:.82rem;color:var(--ink-faint)">cost: '+r.cost+'</span>';
+    b.addEventListener("click",function(){ showRung(i);
+      box.querySelectorAll(".opt").forEach(function(x){x.classList.remove("right");});
+      b.classList.add("right");
+    });
+    box.appendChild(b);
+  });
+  showRung(4);
+  box.querySelectorAll(".opt")[4].classList.add("right");
+}
+function showRung(i){
+  var r=ladder[i];
+  document.getElementById("ladder-detail").innerHTML=
+    '<h3 style="margin-top:0">'+r.n+'</h3>'+
+    '<p><b>Plainly:</b> '+r.kid+'</p>'+
+    '<p><b>Professionally:</b> '+r.pro+'</p>'+
+    '<p><b>In a video workflow:</b> '+r.vid+'</p>'+
+    '<p style="margin:0"><b>Use it for:</b> '+r.when+'</p>';
+}
+buildLadder();
+
+/* ---------------- TOOL 8: behavior vs knowledge ---------------- */
+var bucketData=[
+  {q:"The exact line quality of my sketches",a:"behavior",why:"Style. It does not change on a schedule, and it cannot be described in words, so it is a demonstration-and-tuning candidate."},
+  {q:"This week's enrollment numbers that the video quotes",a:"knowledge",why:"Changes constantly. Bake it in and you are paying to retrain every week just to stay accurate."},
+  {q:"The way I always open a video, and my sentence rhythm",a:"behavior",why:"Tone and format. Behaviour, not fact."},
+  {q:"The current course catalogue",a:"knowledge",why:"A document that gets revised. Retrieve it, do not memorise it."},
+  {q:"Never put text over somebody's face",a:"behavior",why:"A standing format rule. It belongs with style and behaviour, and a program can also check it."},
+  {q:"Today's prices",a:"knowledge",why:"The clearest case of all. Facts with a short shelf life go in retrieval."},
+  {q:"The specific clinical terminology my organisation requires in every response",a:"behavior",why:"This is the counterexample from the session. It is company-specific, but it is a requirement about how to respond rather than a fact that changes, so it belongs in behaviour."},
+  {q:"Our staff handbook, so it can answer leave questions",a:"knowledge",why:"The worked retrieval example from the session: the handbook is indexed, the question is matched against it, and the answer cites it."}
+];
+function buildBucket(){
+  var box=document.getElementById("bucket-items"); box.innerHTML="";
+  bucketData.forEach(function(item,i){
+    var d=document.createElement("div"); d.className="card flat"; d.style.margin="10px 0";
+    d.innerHTML='<p style="font-weight:700;margin:0 0 .5rem">'+(i+1)+'. '+item.q+'</p>'+
+      '<div class="btn-row" style="margin-top:0">'+
+      '<button class="btn" type="button" data-v="behavior">Behaviour, bake it in</button>'+
+      '<button class="btn" type="button" data-v="knowledge">Knowledge, look it up</button>'+
+      '</div><div class="feedback" role="status"></div>';
+    var fb=d.querySelector(".feedback");
+    d.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        var ok=b.dataset.v===item.a;
+        d.querySelectorAll("button").forEach(function(x){x.disabled=true;x.style.opacity=.75;});
+        b.style.opacity=1;
+        fb.className="feedback show "+(ok?"ok":"no");
+        fb.innerHTML="<b>"+(ok?"Yes. ":"Other way round. ")+"</b>"+item.why;
+        item.answered=ok?1:0; scoreBucket();
+      });
+    });
+    box.appendChild(d);
+  });
+  scoreBucket();
+}
+function scoreBucket(){
+  var n=0,t=0; bucketData.forEach(function(i){if(i.answered!==undefined){t++;n+=i.answered;}});
+  document.getElementById("bucket-score").textContent = t? ("Right so far: "+n+" of "+t) : "";
+}
+document.getElementById("bucket-reset").addEventListener("click",function(){
+  bucketData.forEach(function(i){delete i.answered;}); buildBucket();
+});
+buildBucket();
+
+/* ---------------- FINAL QUIZ ---------------- */
+var quiz=[
+ {q:"Why did the video job need a coding agent rather than a chat window?",
+  o:["Chat windows have smaller context windows","Because producing a transcript means writing and running a program","Because chat windows cannot read video files","Because agents are better at creative writing"],
+  a:1, e:"The work required running code: extracting audio, transcribing, rendering. A chat surface can describe how. An agent executes it, reads the error, and fixes it."},
+ {q:"What did the agent discover it needed to install before it could proceed?",
+  o:["A video editor and a font pack","ffmpeg, node and Python","A vector database","A fine tuned image model"],
+  a:1, e:"It worked out the dependencies itself and asked permission before installing them. Nobody told it to use ffmpeg."},
+ {q:"How long was the first real test render in the session?",
+  o:["Sixteen seconds","Two minutes","The full video","Three seconds"],
+  a:0, e:"Sixteen seconds. Small enough to throw away, long enough to judge pacing and style."},
+ {q:"The main reason to ask for one slide before the whole video is:",
+  o:["Models produce better quality on short outputs","To avoid burning tokens on an expensive model for a result you will reject","Because rendering fails on long files","To keep the context window small"],
+  a:1, e:"It is an economic discipline for the build phase, when you are deliberately using an expensive model to think with."},
+ {q:"According to the session, output tokens cost roughly how much compared with input tokens?",
+  o:["About the same","Half as much","Four to six times as much","A hundred times as much"],
+  a:2, e:"Four to six times was the figure given. Verify the current numbers on your provider's pricing page before budgeting, but the direction is stable: generation is the expensive side."},
+ {q:"The cheapest cost lever available to almost everyone is:",
+  o:["Fine tuning a smaller model","Quantization","Controlling the length of the answer","Switching cloud providers"],
+  a:2, e:"It costs nothing to say one paragraph, it shrinks the expensive side of the bill, and it also shrinks what the next turn has to re-read."},
+ {q:"The build-then-run pattern pairs which models?",
+  o:["A cheap model to build, an expensive one to run","An expensive reasoning model to build the skill, a cheaper model to run it","The same model for both, for consistency","A fine tuned model for both"],
+  a:1, e:"Discovery benefits from reasoning and happens once. Execution benefits from reliability and happens weekly. Paying discovery prices for execution is the common waste."},
+ {q:"During the two day video build, did she summarise the conversation to save context?",
+  o:["Yes, at the end of each day","No, she kept one thread and did not summarise","Yes, after every render","She started a new thread every hour"],
+  a:1, e:"She kept the thread deliberately, because the accumulated detail about her taste was the thing being built. Summarising would have discarded it."},
+ {q:"The right moment to summarise and start fresh is:",
+  o:["Every ten turns, as a rule","When the output starts drifting, or at a natural break point between tasks","Never, if you can afford not to","As soon as the conversation exceeds the context window"],
+  a:1, e:"Drift is the signal that useful signal is drowning. A break point is where you can restate the state of the work in a paragraph and lose nothing."},
+ {q:"May you train on your golden dataset?",
+  o:["Yes, that is what it is for","Only the twenty percent you held out","Never. It exists to evaluate","Only after the first model ships"],
+  a:2, e:"Once trained on, it can no longer tell you anything. Hold out roughly twenty percent for testing and, if you intend to train, build a much larger set alongside it."},
+ {q:"Roughly how many handwritten question and answer pairs did the coding assistant team produce?",
+  o:["Around fifty","Around two hundred","Around two thousand","Around fifty thousand"],
+  a:2, e:"Around two thousand, collected by going to every product team in the organisation. Human written, which is what made them golden."},
+ {q:"Where do this week's inventory numbers belong?",
+  o:["In a fine tune, so the model always knows them","In retrieval, so they are current at query time","In the system prompt","In the examples folder"],
+  a:1, e:"Facts that change on a business cadence go in retrieval. Bake them into weights and they go stale, and you pay to retrain just to stay accurate."},
+ {q:"You fine tuned a closed image model, and the provider releases a new base version. What happens to your tuning?",
+  o:["It transfers automatically","You redo the work, at additional cost","It keeps working on the old version forever at no cost","You can export the weights and reapply them"],
+  a:1, e:"With a closed model you cannot see or move the weights, tuning happens on the provider's platform, and a new base version means doing it again. Open weight models are the alternative the session recommended for self hosting."},
+ {q:"The test for whether a thin product layer on top of a base model is at risk:",
+  o:["Whether it has enough users","Whether it adds proprietary data that makes it defensible","Whether it uses the newest model","Whether it is cheaper than competitors"],
+  a:1, e:"If the layer is not proprietary data worth defending, the next base model update can absorb it. The operational habit that follows is to periodically strip your scaffolding and see what the current model does without it."},
+ {q:"Why can a cheaper model succeed at a task that previously needed an expensive one?",
+  o:["Cheaper models improved faster","Because the skill file removed the part of the task that required reasoning","Because the context window is smaller","Because fine tuning was applied"],
+  a:1, e:"You did not make the model smarter. You specified the process, so less has to be worked out at run time. That is the whole economic argument for writing the skill down."}
+];
+function buildQuiz(){
+  var box=document.getElementById("quiz-items"); box.innerHTML="";
+  quiz.forEach(function(item,i){
+    var d=document.createElement("div"); d.className="card flat"; d.style.margin="12px 0";
+    var h='<p style="font-weight:700;margin:0 0 .4rem">'+(i+1)+'. '+item.q+'</p>';
+    item.o.forEach(function(opt,j){
+      h+='<button class="opt" type="button" data-i="'+i+'" data-j="'+j+'">'+opt+'</button>';
+    });
+    h+='<div class="feedback" role="status"></div>';
+    d.innerHTML=h;
+    d.querySelectorAll(".opt").forEach(function(b){
+      b.addEventListener("click",function(){
+        d.querySelectorAll(".opt").forEach(function(x){x.classList.remove("right","wrong");});
+        item.pick=+b.dataset.j;
+        b.classList.add(item.pick===item.a?"right":"wrong");
+      });
+    });
+    box.appendChild(d);
+  });
+}
+document.getElementById("quiz-grade").addEventListener("click",function(){
+  var n=0,unanswered=0;
+  quiz.forEach(function(item,i){
+    if(item.pick===undefined){unanswered++;}
+    else if(item.pick===item.a){n++;}
+    var d=document.getElementById("quiz-items").children[i];
+    var fb=d.querySelector(".feedback");
+    var ok=item.pick===item.a;
+    fb.className="feedback show "+(ok?"ok":"no");
+    fb.innerHTML="<b>"+(ok?"Correct. ":("Answer: "+item.o[item.a]+". "))+"</b>"+item.e;
+    d.querySelectorAll(".opt").forEach(function(x,j){
+      if(j===item.a)x.classList.add("right");
+      else if(item.pick===j)x.classList.add("wrong");
+    });
+  });
+  var band = n>=14? "You could teach this session." :
+             n>=11? "Solid. Re-read the parts behind anything you missed and you are there." :
+             n>=7 ? "Good start. The economics parts, 7 and 9, are usually where the gaps are." :
+                    "Worth a second pass. Start with Part 0 and the ten panels, then Part 8.";
+  var r=document.getElementById("quiz-result");
+  r.style.display="block";
+  r.innerHTML='<b class="h">Result</b><p style="font-size:1.3rem;font-weight:800;margin:.2rem 0">'+n+' out of '+quiz.length+'</p><p style="margin:0">'+band+
+    (unanswered? ' <i>('+unanswered+' left blank.)</i>':'')+'</p>';
+  r.scrollIntoView({block:"center"});
+});
+document.getElementById("quiz-reset").addEventListener("click",function(){
+  quiz.forEach(function(i){delete i.pick;}); buildQuiz();
+  document.getElementById("quiz-result").style.display="none";
+});
+buildQuiz();
+
+})();
+</script>
+</body>
+</html>
