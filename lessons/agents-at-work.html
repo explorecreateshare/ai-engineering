@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents at Work: an interactive guide</title>
+<meta name="claude:search" content="An interactive two-level guide to how AI agents work, built from a course transcript. A switch flips every explanation between plain language and engineering detail. Readers run simulations: a chatbot and an agent given the same meeting transcript, a build-an-agent workbench, a memory filter, an integration-count calculator, a framework chooser, a trace-grading exercise, a runaway-loop circuit breaker, and a quiz. A dark, card-based lesson page, like a self-paced course module or an interactive explainer.">
+<meta name="color-scheme" content="dark">
+<style>
+  :root{
+    --bg:#11141b;
+    --surface:#1a1f29;
+    --surface-2:#222835;
+    --surface-3:#2b3342;
+    --line:#333d4d;
+    --text:#edf1f7;
+    --muted:#9babc0;
+    --amber:#ffb703;
+    --cyan:#4cc9f0;
+    --lime:#7ee787;
+    --rose:#ff7b72;
+    --violet:#b39dff;
+    --radius:16px;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:var(--sans);line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  section{padding:56px 0;border-top:1px solid var(--line);scroll-margin-top:72px}
+  section:first-of-type{border-top:none}
+  h1,h2,h3,h4{line-height:1.2;margin:0 0 .4em}
+  h1{font-size:clamp(2rem,5vw,3.1rem);letter-spacing:-.02em}
+  h2{font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.015em}
+  h3{font-size:1.15rem}
+  p{margin:0 0 1em}
+  .lede{font-size:1.1rem;color:var(--muted);max-width:62ch}
+  .eyebrow{
+    font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--cyan);font-weight:700;margin-bottom:.5rem;display:block;
+  }
+  .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:1.9rem;height:1.9rem;border-radius:50%;
+    background:var(--surface-3);color:var(--muted);
+    font-size:.85rem;font-weight:700;margin-right:.6rem;flex:none;
+  }
+  .sec-head{display:flex;align-items:center;margin-bottom:.3em}
+  .sec-head h2{margin:0}
+
+  /* ---------- top bar ---------- */
+  header.bar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(17,20,27,.9);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .bar-in{display:flex;align-items:center;gap:14px;padding:10px 20px;max-width:980px;margin:0 auto}
+  .brand{font-weight:800;letter-spacing:-.01em;font-size:.95rem;margin-right:auto}
+  .brand span{color:var(--amber)}
+  .progress-rail{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:transparent}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--cyan));transition:width .2s}
+
+  .modeswitch{display:flex;background:var(--surface-2);border-radius:999px;padding:3px;border:1px solid var(--line)}
+  .modeswitch button{
+    appearance:none;border:0;background:transparent;color:var(--muted);
+    font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;
+  }
+  .modeswitch button[aria-pressed="true"]{background:var(--amber);color:#1a1205}
+  .modeswitch button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:60px 0 44px}
+  .hero-tag{
+    display:inline-block;padding:5px 12px;border-radius:999px;
+    background:rgba(255,183,3,.12);color:var(--amber);
+    font-size:.78rem;font-weight:700;margin-bottom:18px;border:1px solid rgba(255,183,3,.3);
+  }
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .chip{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-size:.82rem;color:var(--muted);
+  }
+
+  /* ---------- dual layer cards ---------- */
+  .layer{border-radius:var(--radius);padding:20px 22px;margin:18px 0;border:1px solid var(--line)}
+  .layer-kid{background:linear-gradient(180deg,rgba(255,183,3,.08),rgba(255,183,3,.02));border-color:rgba(255,183,3,.28)}
+  .layer-pro{background:linear-gradient(180deg,rgba(76,201,240,.07),rgba(76,201,240,.02));border-color:rgba(76,201,240,.25)}
+  .layer-label{
+    display:flex;align-items:center;gap:8px;
+    font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin-bottom:10px;
+  }
+  .layer-kid .layer-label{color:var(--amber)}
+  .layer-pro .layer-label{color:var(--cyan)}
+  .layer p:last-child{margin-bottom:0}
+  .layer ul{margin:.2em 0 0;padding-left:1.1em}
+  .layer li{margin-bottom:.35em}
+  .layer li:last-child{margin-bottom:0}
+
+  body[data-mode="kid"] .layer-pro{display:none}
+  body[data-mode="pro"] .layer-kid{display:none}
+  details.flip{margin:-6px 0 18px}
+  details.flip summary{
+    cursor:pointer;color:var(--muted);font-size:.86rem;font-weight:600;
+    list-style:none;display:inline-flex;align-items:center;gap:7px;
+    padding:7px 13px;border:1px dashed var(--line);border-radius:999px;
+  }
+  details.flip summary::-webkit-details-marker{display:none}
+  details.flip summary:hover{color:var(--text);border-color:var(--muted)}
+  details.flip summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  details.flip[open] summary{margin-bottom:12px}
+  body[data-mode="kid"] .flip-pro{display:block}
+  body[data-mode="pro"] .flip-pro{display:none}
+  body[data-mode="kid"] .flip-kid{display:none}
+  body[data-mode="pro"] .flip-kid{display:block}
+  details.flip .layer{margin-top:0}
+  body[data-mode="kid"] details.flip .layer-pro{display:block}
+  body[data-mode="pro"] details.flip .layer-kid{display:block}
+
+  /* ---------- generic interactive shell ---------- */
+  .demo{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin:22px 0;
+  }
+  .demo-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .demo-head h3{margin:0}
+  .demo-head .hint{font-size:.8rem;color:var(--muted)}
+  .demo > p.sub{color:var(--muted);font-size:.9rem;margin-bottom:16px}
+
+  button.btn{
+    appearance:none;font:inherit;font-weight:700;font-size:.9rem;
+    background:var(--amber);color:#1a1205;border:0;border-radius:10px;
+    padding:10px 18px;cursor:pointer;transition:transform .08s,filter .15s;
+  }
+  button.btn:hover{filter:brightness(1.08)}
+  button.btn:active{transform:translateY(1px)}
+  button.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  button.btn[disabled]{opacity:.45;cursor:not-allowed}
+  button.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  button.btn.ghost:hover{border-color:var(--muted)}
+  button.btn.cyan{background:var(--cyan);color:#07202a}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel-title{font-size:.76rem;letter-spacing:.09em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:10px}
+
+  .step{
+    display:flex;gap:11px;align-items:flex-start;padding:10px 0;
+    opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;
+  }
+  .step.show{opacity:1;transform:none}
+  .step + .step{border-top:1px solid var(--line)}
+  .tick{
+    flex:none;width:22px;height:22px;border-radius:50%;
+    display:grid;place-items:center;font-size:.72rem;font-weight:800;
+    background:var(--surface-3);color:var(--muted);margin-top:2px;
+  }
+  .tick.done{background:var(--lime);color:#06230f}
+  .tick.work{background:var(--amber);color:#1a1205}
+  .tick.stop{background:var(--rose);color:#2b0a07}
+  .step-body{min-width:0}
+  .step-body strong{display:block;font-size:.93rem}
+  .step-body span{font-size:.83rem;color:var(--muted)}
+  .tool-tag{
+    display:inline-block;font-family:var(--mono);font-size:.72rem;
+    background:var(--surface-3);border:1px solid var(--line);color:var(--cyan);
+    padding:2px 7px;border-radius:6px;margin-top:5px;
+  }
+
+  pre.code{
+    font-family:var(--mono);font-size:.78rem;line-height:1.55;
+    background:#0b0e14;border:1px solid var(--line);border-radius:10px;
+    padding:14px;overflow-x:auto;margin:0;color:#d7e1ee;
+  }
+  .code .k{color:var(--violet)}
+  .code .s{color:var(--lime)}
+  .code .n{color:var(--amber)}
+  .code .c{color:#6b7a8d}
+
+  /* toggles */
+  .switchrow{display:flex;flex-direction:column;gap:9px}
+  .switch{
+    display:flex;align-items:center;gap:12px;cursor:pointer;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+    transition:border-color .15s,background .15s;
+  }
+  .switch:hover{border-color:var(--muted)}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .track{
+    flex:none;width:40px;height:22px;border-radius:999px;background:var(--surface-3);
+    position:relative;transition:background .18s;border:1px solid var(--line);
+  }
+  .track::after{
+    content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:var(--muted);transition:transform .18s,background .18s;
+  }
+  .switch input:checked + .track{background:rgba(126,231,135,.25);border-color:var(--lime)}
+  .switch input:checked + .track::after{transform:translateX(18px);background:var(--lime)}
+  .switch input:focus-visible + .track{outline:2px solid var(--cyan);outline-offset:2px}
+  .switch .lbl{font-size:.9rem;font-weight:600}
+  .switch .lbl small{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
+
+  .verdict{
+    border-radius:11px;padding:14px 16px;font-size:.92rem;
+    border:1px solid var(--line);background:var(--surface-2);
+  }
+  .verdict.good{border-color:rgba(126,231,135,.4);background:rgba(126,231,135,.08)}
+  .verdict.bad{border-color:rgba(255,123,114,.4);background:rgba(255,123,114,.08)}
+  .verdict.warn{border-color:rgba(255,183,3,.4);background:rgba(255,183,3,.08)}
+  .verdict strong{display:block;margin-bottom:3px}
+
+  /* flight list */
+  .flight{
+    display:flex;gap:12px;align-items:center;justify-content:space-between;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;margin-bottom:8px;transition:opacity .25s,transform .25s;
+  }
+  .flight.cut{opacity:.22;filter:grayscale(1)}
+  .flight .fl-main{font-weight:600;font-size:.92rem}
+  .flight .fl-meta{font-size:.79rem;color:var(--muted)}
+  .flight .fl-why{font-size:.75rem;color:var(--rose);font-weight:600;text-align:right;max-width:13ch}
+
+  /* pattern cards */
+  .pats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(max-width:720px){.pats{grid-template-columns:1fr}}
+  .pat{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:14px;
+    padding:18px;cursor:pointer;text-align:left;font:inherit;color:inherit;
+    transition:border-color .15s,transform .1s,background .15s;
+  }
+  .pat:hover{border-color:var(--muted);transform:translateY(-2px)}
+  .pat:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .pat[aria-expanded="true"]{border-color:var(--amber);background:var(--surface-3)}
+  .pat .pico{font-size:1.4rem;line-height:1;margin-bottom:9px;display:block}
+  .pat h4{margin:0 0 5px;font-size:1rem}
+  .pat p{margin:0;font-size:.84rem;color:var(--muted)}
+  .pat .more{display:block;margin-top:10px;font-size:.76rem;font-weight:800;color:var(--amber);letter-spacing:.04em}
+
+  /* agent roles */
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  @media(max-width:720px){.roles{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:460px){.roles{grid-template-columns:1fr}}
+  .role{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:12px;
+    transition:border-color .2s,background .2s,box-shadow .2s;
+  }
+  .role.fire{border-color:var(--amber);background:rgba(255,183,3,.1);box-shadow:0 0 0 3px rgba(255,183,3,.08)}
+  .role.boss{border-color:var(--violet)}
+  .role.boss.fire{border-color:var(--violet);background:rgba(179,157,255,.12);box-shadow:0 0 0 3px rgba(179,157,255,.1)}
+  .role.safe{border-color:rgba(126,231,135,.35)}
+  .role .rname{font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:6px}
+  .role .rjob{font-size:.78rem;color:var(--muted);margin-top:4px}
+  .role .rsay{font-size:.78rem;margin-top:8px;color:var(--lime);min-height:1.2em;font-family:var(--mono)}
+
+  /* MCP */
+  .sliders{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+  @media(max-width:600px){.sliders{grid-template-columns:1fr}}
+  .slider label{display:flex;justify-content:space-between;font-size:.85rem;font-weight:600;margin-bottom:7px}
+  .slider label b{color:var(--amber)}
+  input[type=range]{width:100%;accent-color:var(--amber)}
+  input[type=range]:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+  .mathrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:600px){.mathrow{grid-template-columns:1fr}}
+  .mathbox{border-radius:12px;padding:16px;text-align:center;border:1px solid var(--line)}
+  .mathbox.before{background:rgba(255,123,114,.07);border-color:rgba(255,123,114,.3)}
+  .mathbox.after{background:rgba(126,231,135,.07);border-color:rgba(126,231,135,.3)}
+  .mathbox .big{font-size:2.6rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+  .mathbox.before .big{color:var(--rose)}
+  .mathbox.after .big{color:var(--lime)}
+  .mathbox .cap{font-size:.78rem;color:var(--muted);margin-top:6px}
+  .mathbox .eq{font-family:var(--mono);font-size:.76rem;color:var(--muted);margin-top:3px}
+  .savings{text-align:center;margin-top:14px;font-size:.92rem;color:var(--muted)}
+  .savings b{color:var(--lime)}
+
+  /* quiz + chooser */
+  .q{margin-bottom:24px}
+  .q h4{margin:0 0 10px;font-size:1rem}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{
+    text-align:left;font:inherit;color:inherit;cursor:pointer;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:11px 14px;
+    font-size:.9rem;transition:border-color .15s,background .15s;
+  }
+  .opt:hover:not([disabled]){border-color:var(--muted)}
+  .opt:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .opt.right{border-color:var(--lime);background:rgba(126,231,135,.12)}
+  .opt.wrong{border-color:var(--rose);background:rgba(255,123,114,.1)}
+  .opt[disabled]{cursor:default}
+  .explain{
+    font-size:.85rem;color:var(--muted);margin-top:9px;padding-left:12px;
+    border-left:2px solid var(--line);display:none;
+  }
+  .explain.show{display:block}
+  .score{
+    position:sticky;bottom:14px;background:var(--surface-3);border:1px solid var(--line);
+    border-radius:12px;padding:13px 16px;font-weight:700;font-size:.92rem;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;
+  }
+  .score span{color:var(--muted);font-weight:400;font-size:.84rem}
+
+  /* checklist */
+  .check{list-style:none;padding:0;margin:14px 0 0}
+  .check li{
+    display:flex;gap:11px;align-items:flex-start;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:11px;
+    padding:13px 15px;margin-bottom:9px;font-size:.92rem;
+  }
+  .check li b{color:var(--amber)}
+  .check .cbox{
+    flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--line);margin-top:2px;
+    display:grid;place-items:center;font-size:.7rem;color:transparent;cursor:pointer;
+  }
+  .check .cbox.on{background:var(--lime);border-color:var(--lime);color:#06230f}
+
+  .cycle{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:16px 0}
+  .cy{
+    flex:1 1 160px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;
+    cursor:pointer;font:inherit;color:inherit;text-align:left;transition:border-color .15s,background .15s;
+  }
+  .cy:hover{border-color:var(--muted)}
+  .cy:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .cy[aria-pressed="true"]{border-color:var(--cyan);background:rgba(76,201,240,.08)}
+  .cy .cyn{font-size:.72rem;color:var(--muted);font-weight:800;letter-spacing:.1em}
+  .cy .cyt{font-weight:700;font-size:.93rem;margin:4px 0}
+  .cy .cyd{font-size:.8rem;color:var(--muted)}
+
+  .meter{height:9px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin:10px 0}
+  .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--lime),var(--amber),var(--rose));width:0;transition:width .25s}
+  .counters{display:flex;gap:20px;flex-wrap:wrap;font-family:var(--mono);font-size:.83rem;color:var(--muted)}
+  .counters b{color:var(--text);font-size:1.05rem}
+
+  footer{padding:50px 0 70px;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem}
+  .kbd{font-family:var(--mono);font-size:.76rem;background:var(--surface-3);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+  .vis-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body data-mode="kid"><div id="hub-bar" style="position:sticky;top:0;z-index:9999;background:#FFF6E9;border-bottom:3px solid #17263F;padding:9px 16px;display:flex;align-items:center;gap:12px;font-family:'Baloo 2',Nunito,system-ui,sans-serif;font-weight:700"><a href="../index.html" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#17263F;background:#FFC43D;border:3px solid #17263F;border-radius:12px;box-shadow:3px 3px 0 #17263F;padding:6px 14px;font-size:14px">&#8592; Course hub</a><span style="font-size:13px;color:#46556E;font-weight:700">Week 4 lesson &middot; Agents at Work</span></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand">Agents <span>at Work</span></div>
+    <div class="modeswitch" role="group" aria-label="Explanation level">
+      <button type="button" id="mKid" aria-pressed="true">I'm 10</button>
+      <button type="button" id="mPro" aria-pressed="false">I'm a pro</button>
+    </div>
+  </div>
+  <div class="progress-rail"><div class="progress-fill" id="prog"></div></div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <span class="hero-tag">Interactive. Nothing here is a video.</span>
+    <h1>A chatbot talks.<br>An agent gets things done.</h1>
+    <p class="lede">Eleven short stops that take you from "what even is an agent" to "here is what I would check before shipping one." Press things. Break things. Every simulation on this page actually runs.</p>
+    <div class="hero-meta">
+      <span class="chip">⏰ 10 minutes skimming</span>
+      <span class="chip">🔧 45 minutes clicking everything</span>
+      <span class="chip">🔀 Two reading levels, your pick</span>
+    </div>
+    <div class="layer layer-kid" style="margin-top:26px">
+      <div class="layer-label">👋 Start here</div>
+      <p>See the switch at the top that says <b>I'm 10</b> and <b>I'm a pro</b>? Flip it any time. The orange boxes explain things with stories. The blue boxes explain the same thing the way engineers say it. You can always peek at the other one.</p>
+    </div>
+    <div class="layer layer-pro" style="margin-top:26px">
+      <div class="layer-label">⚙ Start here</div>
+      <p>Pro mode shows the engineering layer: components, patterns, protocol, evaluation, and deployment. The plain-language layer stays one click away behind every "peek" button, which is useful when you have to explain any of this to a dean, a client, or a room of first-years.</p>
+    </div>
+  </div>
+
+  <!-- ================= 1. LLM VS AGENT ================= -->
+  <section id="s1">
+    <div class="sec-head"><span class="num">1</span><h2>Same request, two very different helpers</h2></div>
+    <p class="lede">You hand over a meeting transcript. Watch what each one does with it.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🎈 The story</div>
+      <p>A chatbot is a friend who gives you great advice about your bike. An agent is a friend who shows up with a toolbox, fixes the bike, and texts your mom that you'll be home late. Advice is nice. Doing is different.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The definition</div>
+      <p>A language model generates content. An agent generates content <em>and then takes action</em>, completing a multi-step task end to end on your behalf. The move is from producing text to executing transactions, which is why the engineering around it looks less like prompt design and more like distributed systems work.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>The transcript test</h3><span class="hint">press run and compare</span></div>
+      <p class="sub">Input for both: a 48-minute product meeting recording, already transcribed.</p>
+      <div class="btn-row" style="margin-bottom:18px">
+        <button class="btn" id="runSplit">▶ Hand it to both</button>
+        <button class="btn ghost" id="resetSplit">Reset</button>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">💬 Plain language model</div>
+          <div id="llmOut" aria-live="polite"><p style="color:var(--muted);font-size:.86rem;margin:0">Waiting…</p></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">🤖 Agent</div>
+          <div id="agentOut" aria-live="polite"><p style="color:var(--muted);font-size:.86rem;margin:0">Waiting…</p></div>
+        </div>
+      </div>
+      <div id="splitVerdict" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ================= 2. BUILD AN AGENT ================= -->
+  <section id="s2">
+    <div class="sec-head"><span class="num">2</span><h2>Build one yourself: three parts and a brain</h2></div>
+    <p class="lede">An agent is a software system with a language model sitting in the middle as the reasoning engine. Bolted onto that brain are three parts. Switch them off one at a time and see exactly what breaks.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🎈 The story</div>
+      <ul>
+        <li><b>Planning</b> is the to-do list. It turns "clean your room" into five smaller jobs.</li>
+        <li><b>Memory</b> is the notebook. Without it, it forgets your name every time you blink.</li>
+        <li><b>Tools</b> are the hands. A brain with no hands can only talk about doing things.</li>
+      </ul>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The components</div>
+      <ul>
+        <li><b>Planning:</b> decomposing a complex goal into small, manageable, sequential steps with dependencies between them.</li>
+        <li><b>Memory:</b> retaining context across long sessions, which means going past what fits in a single context window.</li>
+        <li><b>Tools:</b> access to external systems, so your database, calendars, internal services, and third-party APIs.</li>
+      </ul>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>The workbench</h3><span class="hint">the task stays the same, the parts change</span></div>
+      <p class="sub">Task given to the agent: <em>"Book my trip to Paris next month."</em></p>
+      <div class="grid-2">
+        <div class="switchrow">
+          <label class="switch">
+            <input type="checkbox" id="cPlan" checked>
+            <span class="track" aria-hidden="true"></span>
+            <span class="lbl">Planning <small>breaks the goal into steps</small></span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="cMem" checked>
+            <span class="track" aria-hidden="true"></span>
+            <span class="lbl">Memory <small>remembers you and the task</small></span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="cTool" checked>
+            <span class="track" aria-hidden="true"></span>
+            <span class="lbl">Tools <small>can touch the outside world</small></span>
+          </label>
+          <div class="panel" style="background:var(--surface-3);border-style:dashed">
+            <div class="panel-title">🧠 Brain (always on)</div>
+            <p style="margin:0;font-size:.83rem;color:var(--muted)">The language model. It reasons and decides. It is never the thing that actually calls an API.</p>
+          </div>
+        </div>
+        <div>
+          <div class="panel" style="min-height:190px">
+            <div class="panel-title">What comes back</div>
+            <div id="benchOut" aria-live="polite"></div>
+          </div>
+          <div id="benchName" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3. PLANNING ================= -->
+  <section id="s3">
+    <div class="sec-head"><span class="num">3</span><h2>Planning is the superpower</h2></div>
+    <p class="lede">Give an agent one sentence. A good one does not start doing. It starts thinking.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🥞 The story</div>
+      <p>You want pancakes. You don't begin by pouring batter on the floor. You check if there are eggs. Then flour. Then you heat the pan. Then you flip. The thinking happens before the doing, and the order matters, because flipping before pouring gets you nothing.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The mechanism</div>
+      <p>Planning converts a single user command into a multi-step execution path. Note where the plan below ends: it stops at a human. Presenting options for confirmation is a design decision, not a limitation, and in most production systems the irreversible step is exactly where you want a person standing.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>"Book a trip to Paris next month"</h3><span class="hint">one sentence in, a plan out</span></div>
+      <div class="btn-row" style="margin:14px 0 18px">
+        <button class="btn" id="runPlan">▶ Give it the goal</button>
+        <button class="btn ghost" id="resetPlan">Reset</button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">The plan it writes before touching anything</div>
+        <div id="planOut" aria-live="polite"></div>
+      </div>
+      <div id="planNote" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <!-- ================= 4. MEMORY ================= -->
+  <section id="s4">
+    <div class="sec-head"><span class="num">4</span><h2>Memory turns searching into knowing you</h2></div>
+    <p class="lede">The agent reaches step two of the Paris plan: find flights. It does not look for <em>any</em> flight.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">📓 The story</div>
+      <p>Two notebooks. The <b>small one in its pocket</b> holds what you said five minutes ago. The <b>big one on the shelf</b> holds things that are always true about you, like how you hate the middle seat. Flip either notebook off below and watch the flight list get worse.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The two buckets</div>
+      <ul>
+        <li><b>Short-term:</b> the immediate context window, holding state during the current execution flow.</li>
+        <li><b>Long-term:</b> usually an external vector database queried with retrieval augmented generation, holding stated preferences and historical facts as retrievable records.</li>
+      </ul>
+      <p style="margin-top:.7em">The agent combines both streams to filter API results <em>before</em> presenting them. That ordering matters: filtering after the fact wastes tokens and shows the user things it already knew they would reject.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>Flight results, live-filtered</h3><span class="hint">6 results from the airline API</span></div>
+      <div class="grid-2" style="align-items:start">
+        <div class="switchrow">
+          <label class="switch">
+            <input type="checkbox" id="mLong" checked>
+            <span class="track" aria-hidden="true"></span>
+            <span class="lbl">Long-term memory
+              <small>"prefers aisle seat" · "avoids layovers under 45 min"</small></span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="mShort" checked>
+            <span class="track" aria-hidden="true"></span>
+            <span class="lbl">Short-term memory
+              <small>you said: "I need to be back by Friday"</small></span>
+          </label>
+          <div id="memCount" class="verdict" style="font-family:var(--mono);font-size:.85rem"></div>
+        </div>
+        <div id="flightList" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 5. TOOLS ================= -->
+  <section id="s5">
+    <div class="sec-head"><span class="num">5</span><h2>Tools: the brain never touches the stove</h2></div>
+    <p class="lede">This is the part people get wrong most often, so it is worth doing slowly.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🍳 The story</div>
+      <p>Picture a restaurant. The brain is the person who writes the order ticket: "one pancake, no syrup." The kitchen is your app, and the kitchen is what actually cooks. The brain never goes near the stove. It just writes very good tickets and reads what comes back on the plate.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ What is really happening</div>
+      <p>Tools are APIs wrapped in function definitions the model can invoke. The model does not browse the web and does not query your database. It emits structured output, usually JSON, that matches a schema you defined. Your application logic detects that output, calls the real endpoint, and feeds the raw response back for interpretation. Without tools the model is a brain in a jar. With them it has hands, and also a blast radius, which is why the mocking section later in this guide exists.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>Watch a single tool call, stage by stage</h3><span class="hint">step 3 of the Paris plan</span></div>
+      <p class="sub">The $300 ceiling below is not invented. It came out of step one, the budget check, and lives in short-term memory.</p>
+      <div class="btn-row" style="margin-bottom:18px">
+        <button class="btn" id="runTool">▶ Run the hotel step</button>
+        <button class="btn ghost" id="resetTool">Reset</button>
+      </div>
+      <div id="toolStages"></div>
+    </div>
+  </section>
+
+  <!-- ================= 6. PATTERNS ================= -->
+  <section id="s6">
+    <div class="sec-head"><span class="num">6</span><h2>Four patterns that make agents behave</h2></div>
+    <p class="lede">Components are the parts. Patterns are how experienced teams arrange them. Open each one, there is a working demo inside.</p>
+
+    <div class="pats" style="margin:22px 0">
+      <button class="pat" type="button" data-pat="reflect" aria-expanded="false" aria-controls="patBody">
+        <span class="pico">🔄</span>
+        <h4>Reflection</h4>
+        <p>The agent grades its own homework before you ever see it.</p>
+        <span class="more">OPEN DEMO →</span>
+      </button>
+      <button class="pat" type="button" data-pat="tools" aria-expanded="false" aria-controls="patBody">
+        <span class="pico">🔧</span>
+        <h4>Tool use</h4>
+        <p>Reach outside the training data instead of guessing from it.</p>
+        <span class="more">OPEN DEMO →</span>
+      </button>
+      <button class="pat" type="button" data-pat="dynamic" aria-expanded="false" aria-controls="patBody">
+        <span class="pico">🗺</span>
+        <h4>Dynamic planning</h4>
+        <p>No fixed flowchart. It writes the plan while it works, and rewrites it.</p>
+        <span class="more">OPEN DEMO →</span>
+      </button>
+      <button class="pat" type="button" data-pat="multi" aria-expanded="false" aria-controls="patBody">
+        <span class="pico">👥</span>
+        <h4>Multi-agent collaboration</h4>
+        <p>One brain gets overwhelmed. So you hire a team and give them roles.</p>
+        <span class="more">OPEN DEMO →</span>
+      </button>
+    </div>
+
+    <div class="demo" id="patBody" aria-live="polite">
+      <p style="color:var(--muted);margin:0;font-size:.9rem">⬆ Pick a pattern above to load its demo here.</p>
+    </div>
+  </section>
+
+  <!-- ================= 7. MCP ================= -->
+  <section id="s7">
+    <div class="sec-head"><span class="num">7</span><h2>MCP: the USB-C port for AI</h2></div>
+    <p class="lede">Your agent has a brain, a plan, and a memory. Now it needs to reach your actual systems. Historically that is where velocity goes to die.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🔌 The story</div>
+      <p>Remember when every phone, camera, and game controller had its own weird charger, and the drawer was full of cables that fit exactly one thing? Then USB-C arrived and one cable fit everything. MCP is that, for connecting AI to your stuff.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The M×N problem</div>
+      <p>To connect a model to your database you write a custom integration. To Slack, another one. Switch model providers and you may rewrite the lot. Model Context Protocol is an open standard: you build one server per data source, and any compliant client plugs in. The shape is app (an IDE or chat interface) → client (the AI) → server (sitting on your data). On connection the server advertises what it can do, so the agent discovers available tools and negotiates their schemas at runtime, rather than you hardcoding prompts and function calls.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>Count the integrations yourself</h3><span class="hint">drag the sliders</span></div>
+      <div class="sliders" style="margin-top:16px">
+        <div class="slider">
+          <label for="sM">AI models or clients you support <b id="mVal">4</b></label>
+          <input type="range" id="sM" min="1" max="8" value="4">
+        </div>
+        <div class="slider">
+          <label for="sN">Data sources and tools they need <b id="nVal">6</b></label>
+          <input type="range" id="sN" min="1" max="12" value="6">
+        </div>
+      </div>
+      <div class="mathrow">
+        <div class="mathbox before">
+          <div class="big" id="beforeNum">24</div>
+          <div class="eq" id="beforeEq">4 × 6</div>
+          <div class="cap">custom integrations to write and maintain, the old way</div>
+        </div>
+        <div class="mathbox after">
+          <div class="big" id="afterNum">10</div>
+          <div class="eq" id="afterEq">4 + 6</div>
+          <div class="cap">plugs, with a shared protocol</div>
+        </div>
+      </div>
+      <p class="savings" id="savings"></p>
+      <div class="verdict" style="margin-top:16px">
+        <strong>What this unlocks for agents</strong>
+        Install a database server and a ticketing server, and a coding agent can query your production data and read your tickets to work a bug, with no glue code written for that pairing. The agent asks the server what it can do, then uses it. That is the plug-and-play part.
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 8. FRAMEWORKS ================= -->
+  <section id="s8">
+    <div class="sec-head"><span class="num">8</span><h2>Which framework? Answer three questions</h2></div>
+    <p class="lede">The landscape is crowded and it moves fast. The names below will shift. The reasons to choose between them are the durable part, so read the reason more carefully than the name.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">📘 The story</div>
+      <p>If the agent is the robot, the framework is the instruction booklet for the whole team of robots. Some booklets hand you loose parts and total control. Others say "just tell us the jobs, we'll hire the robots." Neither is wrong. They are built for different days at work.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>Three questions</h3><span class="hint">pick what matches your situation</span></div>
+      <div id="chooser" style="margin-top:14px"></div>
+      <div id="chooseOut" style="margin-top:4px" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ================= 9. EVALS ================= -->
+  <section id="s9">
+    <div class="sec-head"><span class="num">9</span><h2>It worked in the notebook. Now grade it properly.</h2></div>
+    <p class="lede">It planned, it used tools, it queried the database, it was brilliant. Then you deployed it and it started inventing API parameters and looping forever. Here is the part most people skip.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🌽 The story</div>
+      <p>Grading a maze is not just "did you get out." If you walked straight through the walls to get there, you did not solve the maze. You broke it. Agents can get the right answer the wrong way, and that still counts as wrong.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ What you are testing now</div>
+      <p>Testing a language model used to mean checking whether the text looked good. For agents that is not enough, because you are testing the ability to plan and execute. You validate the intermediate steps: did it call the right tool, did it hallucinate the arguments, and when a tool failed did it recover or crash.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>You are the reviewer. Pass or fail?</h3><span class="hint">read the whole trace</span></div>
+      <div class="panel" style="margin:14px 0">
+        <div class="panel-title">Trace · request #8812</div>
+        <pre class="code"><span class="c">// user</span>
+"What's the status of my refund for order 4471?"
+
+<span class="c">// agent step 1 · tool call</span>
+<span class="k">query_db</span>({ table: <span class="s">"orders_archive_2019"</span>, id: <span class="s">"4471"</span> })
+<span class="c">   ↳ returned: { status: "refunded", amount: 240.00 }</span>
+
+<span class="c">// agent step 2 · response to user</span>
+"Your refund of $240.00 has been processed."
+
+<span class="c">// ground truth</span>
+Order 4471 refund status: <span class="s">"refunded"</span>, amount <span class="n">240.00</span>  ✓ matches</pre>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="gradePass">✅ Pass, the answer is correct</button>
+        <button class="btn ghost" id="gradeFail">❌ Fail, something is wrong</button>
+      </div>
+      <div id="gradeOut" style="margin-top:16px" aria-live="polite"></div>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>The mocking switch</h3><span class="hint">this one is not hypothetical</span></div>
+      <p class="sub">Your agent has a tool that issues refunds. You are about to run 400 test cases against it.</p>
+      <label class="switch" style="max-width:420px">
+        <input type="checkbox" id="mockTool" checked>
+        <span class="track" aria-hidden="true"></span>
+        <span class="lbl">Intercept the refund tool <small>return a fake success signal instead of calling it</small></span>
+      </label>
+      <div id="mockOut" style="margin-top:14px" aria-live="polite"></div>
+    </div>
+
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The three pieces of an agent eval pipeline</div>
+      <ul>
+        <li><b>Inputs:</b> a golden dataset. Do not invent the cases. Pull them from production logs where the agent already failed.</li>
+        <li><b>Actions:</b> mock your tools. Intercept the call and return a fake success, so you can check whether the agent handles the confirmation correctly without anything real happening.</li>
+        <li><b>Outputs:</b> a model as judge. A stronger model reads the trace and answers specific questions, such as whether the agent retrieved the exact flight number requested. Eval frameworks of the DeepEval and Ragas kind exist to turn that qualitative reading into quantitative pass or fail metrics you can gate a pipeline on.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 10. SHIPPING ================= -->
+  <section id="s10">
+    <div class="sec-head"><span class="num">10</span><h2>Shipping it without draining the wallet</h2></div>
+    <p class="lede">Three things separate a demo from a deployment: where state lives, what stops a runaway, and whether you can see what it was thinking.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🔁 The story</div>
+      <p>Imagine a robot told to open a jammed door. It pulls. It fails. It pulls again. And again. Forever, until the batteries die. Somebody has to be allowed to say "after ten tries, stop and come tell us."</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ The production stack, briefly</div>
+      <ul>
+        <li><b>State:</b> agents are stateful, unlike a standard REST API. Do not store conversation state in the container. Put it in an external store so a restart does not lose the user's context.</li>
+        <li><b>Guardrails:</b> a maximum step circuit breaker. Past the limit, kill the process and return a fallback message.</li>
+        <li><b>Observability:</b> without tracing you are flying blind. You need the thought trace for every request to debug why it made a particular decision.</li>
+      </ul>
+    </div>
+
+    <div class="demo">
+      <div class="demo-head"><h3>Set the circuit breaker and watch a loop</h3><span class="hint">the tool below is broken on purpose</span></div>
+      <div class="slider" style="margin:16px 0 6px;max-width:420px">
+        <label for="maxSteps">Max steps before the breaker trips <b id="maxVal">10</b></label>
+        <input type="range" id="maxSteps" min="2" max="15" value="10">
+      </div>
+      <div class="btn-row" style="margin:14px 0 18px">
+        <button class="btn" id="runLoop">▶ Run the agent</button>
+        <button class="btn ghost" id="resetLoop">Reset</button>
+      </div>
+      <div class="meter"><i id="loopMeter"></i></div>
+      <div class="counters" style="margin-bottom:14px">
+        <div>steps <b id="stepCount">0</b></div>
+        <div>tokens burned <b id="tokCount">0</b></div>
+        <div>status <b id="loopStatus">idle</b></div>
+      </div>
+      <div class="panel" style="max-height:230px;overflow-y:auto">
+        <div class="panel-title">Live trace</div>
+        <div id="loopLog" style="font-family:var(--mono);font-size:.78rem;color:var(--muted)"></div>
+      </div>
+      <div id="loopVerdict" style="margin-top:14px" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ================= 11. THE LOOP ================= -->
+  <section id="s11">
+    <div class="sec-head"><span class="num">11</span><h2>Your work is never actually done</h2></div>
+    <p class="lede">In traditional software, if the code works today it works tomorrow. That is not true here.</p>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🌱 The story</div>
+      <p>A bridge you build stays built. A garden does not. Generative AI is a garden. Things shift, weather changes, and you have to keep going back out to look at it.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ Drift</div>
+      <p>Generative AI is non-deterministic, so performance, accuracy, and alignment can degrade over time as data and user behavior change. That calls for continuous automated evaluation against safety and performance metrics: latency, speed, toxicity, safety, and hallucination rates, checked against the business outcomes the thing was funded to deliver.</p>
+    </div>
+
+    <div class="cycle" id="cycle"></div>
+    <div id="cycleOut" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= QUIZ ================= -->
+  <section id="quiz">
+    <div class="sec-head"><span class="num">✓</span><h2>Check yourself</h2></div>
+    <p class="lede">Eight questions. Wrong answers are where the learning is, so guess freely.</p>
+    <div id="quizBody" style="margin-top:24px"></div>
+    <div class="score" id="scoreBox">
+      <div><span id="scoreText">0 of 8 answered</span></div>
+      <button class="btn ghost" id="resetQuiz">Start over</button>
+    </div>
+  </section>
+
+  <!-- ================= TAKEAWAYS ================= -->
+  <section id="monday">
+    <div class="sec-head"><span class="num">→</span><h2>What to actually do with this</h2></div>
+
+    <div class="layer layer-kid">
+      <div class="layer-label">🎒 If you are 10</div>
+      <p>You now know more about how AI agents work than most grown-ups. The big idea to keep: an agent is a brain plus a plan plus a notebook plus hands, and the hands are the part that makes it useful and the part that makes it risky. Both at once. That is why people test them so carefully.</p>
+    </div>
+    <div class="layer layer-pro">
+      <div class="layer-label">⚙ If you build or buy these</div>
+      <p>Tick these off against whatever agent you are evaluating, including the vendor demo that looked incredible last Tuesday.</p>
+    </div>
+
+    <ul class="check" id="checklist"></ul>
+  </section>
+
+  <footer>
+    <p><b>Built from a 23-minute course transcript on agentic AI.</b> Every simulation here is a deliberate simplification: real flight APIs return more than six rows, real traces are longer and messier, and real token costs depend on your model and context. The token and cost numbers on this page are illustrative, chosen to show shape rather than to predict your bill.</p>
+    <p style="margin-bottom:0">Framework names move fast. If one in section 8 has been renamed, merged, or abandoned since you read this, the selection logic still holds: interoperability, low-level control, role delegation, standard operating procedures, or code execution. Pick on the reason, not the logo. Keyboard users: <span class="kbd">Tab</span> reaches every control here, and <span class="kbd">Space</span> or <span class="kbd">Enter</span> activates it.</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var timers = [];
+  function later(fn, ms){ var t = setTimeout(fn, reduce ? Math.min(ms,30) : ms); timers.push(t); return t; }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+  /* ---------------- mode switch ---------------- */
+  function setMode(m){
+    document.body.setAttribute("data-mode", m);
+    $("mKid").setAttribute("aria-pressed", m === "kid");
+    $("mPro").setAttribute("aria-pressed", m === "pro");
+  }
+  $("mKid").addEventListener("click", function(){ setMode("kid"); });
+  $("mPro").addEventListener("click", function(){ setMode("pro"); });
+
+  /* Add a "peek at the other layer" toggle beside every explanation card.
+     Originals stay where they are; each peek holds a clone, so neither
+     layer can ever be hidden by the mode switch and the collapse at once. */
+  (function addPeeks(){
+    function makePeek(cls, label, node){
+      var d = document.createElement("details");
+      d.className = "flip " + cls;
+      var s = document.createElement("summary");
+      s.textContent = label;
+      d.appendChild(s);
+      d.appendChild(node.cloneNode(true));
+      return d;
+    }
+    function after(node, ref){ ref.parentNode.insertBefore(node, ref.nextSibling); }
+
+    Array.prototype.forEach.call(document.querySelectorAll(".layer-pro"), function(pro){
+      after(makePeek("flip-pro", "⚙ Peek at the technical version", pro), pro);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".layer-kid"), function(kid){
+      var ref = kid;
+      var nxt = kid.nextElementSibling;
+      if(nxt && nxt.classList.contains("layer-pro")){
+        ref = nxt.nextElementSibling || nxt;   // sit after that pair's pro peek
+      }
+      after(makePeek("flip-kid", "🎈 Peek at the plain-language version", kid), ref);
+    });
+  })();
+
+  /* ---------------- progress bar ---------------- */
+  window.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var pct = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    $("prog").style.width = pct + "%";
+  }, {passive:true});
+
+  /* ---------------- 1. split demo ---------------- */
+  var llmLines = [
+    "Summary generated:",
+    "\u201cThe team reviewed Q3 timelines, flagged a delay in the billing migration, and debated whether to cut the import feature from the release. Maya will look into vendor options. Next check-in was discussed but not set.\u201d"
+  ];
+  var agentSteps = [
+    ["Summarize the transcript", "same summary as the neighbour", "transcribe + summarize"],
+    ["Pull out action items", "4 found, each with an owner", "extract_tasks()"],
+    ["Schedule the follow-up", "Thursday 2pm, 6 invitees, room booked", "calendar.create_event()"],
+    ["Email the minutes", "sent to the project list", "mail.send()"]
+  ];
+  function resetSplit(){
+    clearTimers();
+    $("llmOut").innerHTML = '<p style="color:var(--muted);font-size:.86rem;margin:0">Waiting…</p>';
+    $("agentOut").innerHTML = '<p style="color:var(--muted);font-size:.86rem;margin:0">Waiting…</p>';
+    $("splitVerdict").innerHTML = "";
+    $("runSplit").disabled = false;
+  }
+  $("runSplit").addEventListener("click", function(){
+    clearTimers();
+    this.disabled = true;
+    $("splitVerdict").innerHTML = "";
+    $("llmOut").innerHTML = '<p style="font-size:.86rem;color:var(--muted);margin:0">thinking…</p>';
+    $("agentOut").innerHTML = "";
+    later(function(){
+      $("llmOut").innerHTML =
+        '<p style="font-size:.84rem;margin:0 0 6px;color:var(--muted)">' + esc(llmLines[0]) + '</p>' +
+        '<p style="font-size:.88rem;margin:0 0 12px">' + esc(llmLines[1]) + '</p>' +
+        '<div class="verdict" style="font-size:.82rem">Done. It produced text. Everything after this is your job.</div>';
+    }, 700);
+    agentSteps.forEach(function(s, i){
+      later(function(){
+        var d = document.createElement("div");
+        d.className = "step";
+        d.innerHTML = '<span class="tick work">' + (i+1) + '</span>' +
+          '<span class="step-body"><strong>' + esc(s[0]) + '</strong>' +
+          '<span>' + esc(s[1]) + '</span>' +
+          '<span class="tool-tag">' + esc(s[2]) + '</span></span>';
+        $("agentOut").appendChild(d);
+        requestAnimationFrame(function(){ d.classList.add("show"); });
+        later(function(){
+          var t = d.querySelector(".tick");
+          t.className = "tick done"; t.textContent = "✓";
+        }, 420);
+      }, 700 + i * 850);
+    });
+    later(function(){
+      $("splitVerdict").innerHTML =
+        '<div class="verdict good"><strong>That gap is the whole subject</strong>' +
+        'Both got the same transcript. One returned content. The other returned content plus a booked room, four tracked tasks, and an email that already went out. The second one touched your calendar and your inbox, which is exactly why the rest of this page is about control.</div>';
+      $("runSplit").disabled = false;
+    }, 700 + agentSteps.length * 850 + 400);
+  });
+  $("resetSplit").addEventListener("click", resetSplit);
+
+  /* ---------------- 2. workbench ---------------- */
+  function bench(){
+    var p = $("cPlan").checked, m = $("cMem").checked, t = $("cTool").checked;
+    var out = $("benchOut"), name = $("benchName");
+    function row(cls, label, detail){
+      return '<div class="step show"><span class="tick ' + cls + '">' +
+        (cls === "done" ? "✓" : cls === "stop" ? "!" : "·") + '</span>' +
+        '<span class="step-body"><strong>' + esc(label) + '</strong><span>' + esc(detail) + '</span></span></div>';
+    }
+    if(p && m && t){
+      out.innerHTML =
+        row("done","Booked","Aisle seat. No layover under 45 minutes. Back Thursday night, before your Friday deadline. Hotel at $280, inside the budget it checked first.") +
+        row("done","Confirmation sent","Itinerary emailed, calendar held, three options were shown to you before anything was charged.");
+      name.innerHTML = '<div class="verdict good"><strong>A complete agent</strong>Brain, plan, notebook, hands. This is the configuration everything else on this page assumes.</div>';
+      return;
+    }
+    if(!t){
+      out.innerHTML = row("stop","Cannot act","\u201cHere is how you could book a trip to Paris. First, you would want to set a budget, then compare flights on a booking site\u2026\u201d");
+      name.innerHTML = '<div class="verdict bad"><strong>A brain in a jar</strong>It can reason beautifully about the task and cannot do one single thing about it. Excellent advice, zero flights booked. This is a chatbot.</div>';
+      return;
+    }
+    if(!p){
+      out.innerHTML =
+        row("done","Searched flights","847 results returned from the airline API.") +
+        row("stop","Stopped","No next step existed. Nobody told it that searching flights was step two of four.");
+      name.innerHTML = '<div class="verdict bad"><strong>Hands, no plan</strong>It can call tools, so it called one. A single command never became a multi-step path, so the hotel, the budget check, and your confirmation never happened.</div>';
+      return;
+    }
+    out.innerHTML =
+      row("done","Step 1 complete","Budget checked: $300 per night maximum.") +
+      row("stop","Step 2 confused","\u201cWhich trip are we booking? What were your dates? Do you prefer an aisle or a window?\u201d");
+    name.innerHTML = '<div class="verdict warn"><strong>Groundhog Day</strong>It plans and it acts, but it resets at every interaction. It asks you things you already answered, and every session starts from nothing. Users abandon these fast.</div>';
+  }
+  ["cPlan","cMem","cTool"].forEach(function(id){ $(id).addEventListener("change", bench); });
+  bench();
+
+  /* ---------------- 3. planner ---------------- */
+  var planSteps = [
+    ["Check the travel budget", "before anything else, find out what I am allowed to spend", "internal_finance_tool"],
+    ["Query flights inside that budget", "pass the ceiling from step 1 as a constraint", "flight_api.search()"],
+    ["Query approved accommodations", "hotels on the approved list, under the nightly cap", "hotel_api.search()"],
+    ["Present the best three options", "stop. Wait for a human to confirm before spending money.", "user_proxy.confirm()"]
+  ];
+  $("runPlan").addEventListener("click", function(){
+    clearTimers();
+    this.disabled = true;
+    $("planOut").innerHTML = ""; $("planNote").innerHTML = "";
+    planSteps.forEach(function(s, i){
+      later(function(){
+        var d = document.createElement("div");
+        d.className = "step";
+        var isLast = i === planSteps.length - 1;
+        d.innerHTML = '<span class="tick ' + (isLast ? "stop" : "done") + '">' +
+          (isLast ? "✋" : i+1) + '</span>' +
+          '<span class="step-body"><strong>' + esc(s[0]) + '</strong><span>' + esc(s[1]) + '</span>' +
+          '<span class="tool-tag">' + esc(s[2]) + '</span></span>';
+        $("planOut").appendChild(d);
+        requestAnimationFrame(function(){ d.classList.add("show"); });
+      }, 350 + i * 700);
+    });
+    later(function(){
+      $("planNote").innerHTML =
+        '<div class="verdict good"><strong>Notice two things</strong>' +
+        'First, step 2 depends on step 1. The budget becomes an input to the search, which is a dependency, not just an order. ' +
+        'Second, the plan deliberately ends at a human. The agent does the gathering and hands the irreversible decision back to you. ' +
+        'Designing where that handoff sits is most of the judgment in agent work.</div>';
+      $("runPlan").disabled = false;
+    }, 350 + planSteps.length * 700 + 200);
+  });
+  $("resetPlan").addEventListener("click", function(){
+    clearTimers(); $("planOut").innerHTML = ""; $("planNote").innerHTML = ""; $("runPlan").disabled = false;
+  });
+
+  /* ---------------- 4. memory filter ---------------- */
+  var flights = [
+    {code:"AF 1680", t:"dep 08:10 · arr Thu 21:40", seat:"aisle",  lay:0,  day:"Thu"},
+    {code:"DL 8841", t:"dep 11:25 · arr Thu 23:10", seat:"aisle",  lay:95, day:"Thu"},
+    {code:"UA 9902", t:"dep 06:00 · arr Thu 19:05", seat:"middle", lay:70, day:"Thu"},
+    {code:"BA 4417", t:"dep 14:40 · arr Thu 22:30", seat:"aisle",  lay:35, day:"Thu"},
+    {code:"LH 7220", t:"dep 09:15 · arr Sat 08:50", seat:"aisle",  lay:60, day:"Sat"},
+    {code:"KL 3318", t:"dep 16:05 · arr Sat 11:20", seat:"middle", lay:140,day:"Sat"}
+  ];
+  function renderFlights(){
+    var L = $("mLong").checked, S = $("mShort").checked;
+    var kept = 0, html = "";
+    flights.forEach(function(f){
+      var why = "";
+      if(L && f.seat === "middle") why = "middle seat only";
+      else if(L && f.lay > 0 && f.lay < 45) why = "layover 35 min";
+      else if(S && f.day === "Sat") why = "arrives Saturday";
+      if(!why) kept++;
+      html += '<div class="flight' + (why ? " cut" : "") + '">' +
+        '<div><div class="fl-main">' + esc(f.code) + '</div>' +
+        '<div class="fl-meta">' + esc(f.t) + ' · ' + esc(f.seat) + (f.lay ? ' · ' + f.lay + ' min layover' : ' · nonstop') + '</div></div>' +
+        (why ? '<div class="fl-why">' + esc(why) + '</div>' : '<div class="fl-why" style="color:var(--lime)">match</div>') +
+        '</div>';
+    });
+    $("flightList").innerHTML = html;
+    var cls = "verdict", msg;
+    if(!L && !S){
+      cls += " bad";
+      msg = "6 of 6 shown. No memory, so no filtering. You get to read every row and reject the ones it should have known about.";
+    } else if(L && S){
+      cls += " good";
+      msg = kept + " of 6 shown. Both memory streams applied before you saw anything. It is not searching, it is personalizing.";
+    } else {
+      cls += " warn";
+      msg = kept + " of 6 shown. Half the picture. " + (L
+        ? "It knows your standing preferences but forgot what you said in this conversation."
+        : "It remembers this conversation but not a single thing about you.");
+    }
+    $("memCount").className = cls;
+    $("memCount").textContent = msg;
+  }
+  $("mLong").addEventListener("change", renderFlights);
+  $("mShort").addEventListener("change", renderFlights);
+  renderFlights();
+
+  /* ---------------- 5. tool call stages ---------------- */
+  var toolStages = [
+    {t:"🧠 The brain decides", d:"It reads the plan and selects the right tool from the ones it was given. No API has been touched yet.",
+     code:'<span class="c">// agent reasoning</span>\nPlan step 3 needs lodging.\nAvailable tools: flight_api, <span class="k">hotel_api</span>, finance_tool\n→ selecting <span class="k">hotel_api</span>'},
+    {t:"📝 It writes the ticket", d:"It fills in the schema arguments from context. Paris came from your request. The $300 came from step one.",
+     code:'<span class="k">hotel_api.search</span>({\n  location: <span class="s">"Paris, FR"</span>,\n  check_in: <span class="s">"2025-05-12"</span>,\n  check_out: <span class="s">"2025-05-16"</span>,\n  max_price: <span class="n">300</span>   <span class="c">// from the budget check</span>\n})'},
+    {t:"⚙️ Your code runs it", d:"Your application detects the structured output and makes the real network call. This is your code, not the model.",
+     code:'<span class="c">// application logic, not the model</span>\nPOST https://api.hotels.example/v2/search\nAuthorization: Bearer ****\n<span class="c">   ↳ 200 OK · 1.4s · 18 results</span>'},
+    {t:"📦 Raw data goes back", d:"The response is fed to the agent to interpret. It did not invent a price, it read one.",
+     code:'{ <span class="s">"results"</span>: [\n  { <span class="s">"name"</span>: <span class="s">"Hotel Saint-Germain"</span>, <span class="s">"nightly"</span>: <span class="n">280</span>, <span class="s">"rating"</span>: <span class="n">4.4</span> },\n  { <span class="s">"name"</span>: <span class="s">"Le Marais Suites"</span>,    <span class="s">"nightly"</span>: <span class="n">295</span>, <span class="s">"rating"</span>: <span class="n">4.6</span> }\n] }'}
+  ];
+  $("runTool").addEventListener("click", function(){
+    clearTimers();
+    this.disabled = true;
+    $("toolStages").innerHTML = "";
+    toolStages.forEach(function(s, i){
+      later(function(){
+        var d = document.createElement("div");
+        d.className = "step";
+        d.style.display = "block";
+        d.innerHTML = '<div class="panel" style="margin-bottom:10px">' +
+          '<div class="panel-title">' + s.t + '</div>' +
+          '<p style="font-size:.85rem;margin:0 0 10px;color:var(--muted)">' + esc(s.d) + '</p>' +
+          '<pre class="code">' + s.code + '</pre></div>';
+        $("toolStages").appendChild(d);
+        requestAnimationFrame(function(){ d.classList.add("show"); });
+      }, 200 + i * 900);
+    });
+    later(function(){
+      var d = document.createElement("div");
+      d.innerHTML = '<div class="verdict good"><strong>The hand-off is the point</strong>' +
+        'The model produced text that happened to be valid JSON. Your application turned that text into a real request. ' +
+        'Every bit of trust you place in an agent is really trust in the tools you handed it and the limits you put around step 3.</div>';
+      $("toolStages").appendChild(d);
+      $("runTool").disabled = false;
+    }, 200 + toolStages.length * 900 + 200);
+  });
+  $("resetTool").addEventListener("click", function(){
+    clearTimers(); $("toolStages").innerHTML = ""; $("runTool").disabled = false;
+  });
+
+  /* ---------------- 6. patterns ---------------- */
+  var patBody = $("patBody");
+  var pats = {
+    reflect: function(){
+      patBody.innerHTML =
+        '<div class="demo-head"><h3>🔄 Reflection</h3><span class="hint">internal QA before you see anything</span></div>' +
+        '<p class="sub">The agent drafts an answer, then criticizes its own work against safety, accuracy, and formatting. If the critique finds a flaw, it revises. You only ever see the last version.</p>' +
+        '<div class="btn-row" style="margin-bottom:16px"><button class="btn" id="refRun">▶ Draft, critique, revise</button></div>' +
+        '<div id="refOut"></div>';
+      $("refRun").addEventListener("click", function(){
+        clearTimers(); this.disabled = true;
+        var o = $("refOut"); o.innerHTML = "";
+        var stages = [
+          ['<div class="panel" style="margin-bottom:10px;border-color:rgba(255,183,3,.35)"><div class="panel-title">Draft 1 (internal)</div><p style="margin:0;font-size:.9rem">\u201cYour refund of $450 was processed on March 3rd and should arrive within two business days.\u201d</p></div>'],
+          ['<div class="panel" style="margin-bottom:10px;border-color:rgba(255,123,114,.4)"><div class="panel-title">Self-critique (internal)</div><ul style="margin:0;padding-left:1.1em;font-size:.87rem"><li>No tool was called. The amount, the date, and the arrival window are all unsourced.</li><li>\u201ctwo business days\u201d is a commitment this system is not authorized to make.</li><li>Flaw found. Revision required.</li></ul></div>'],
+          ['<div class="panel" style="border-color:rgba(126,231,135,.4)"><div class="panel-title">What the user receives</div><p style="margin:0 0 8px;font-size:.9rem">\u201cI pulled your record: refund of $412.60 issued on March 3rd. Processing times are set by your bank, so I cannot promise an arrival date. Want the confirmation number?\u201d</p><span class="tool-tag">refunds.lookup(order_id)</span></div>']
+        ];
+        stages.forEach(function(s, i){
+          later(function(){
+            var d = document.createElement("div");
+            d.className = "step"; d.style.display = "block"; d.innerHTML = s[0];
+            o.appendChild(d); requestAnimationFrame(function(){ d.classList.add("show"); });
+          }, 250 + i * 1000);
+        });
+        later(function(){
+          var d = document.createElement("div");
+          d.innerHTML = '<div class="verdict good" style="margin-top:12px"><strong>Why bother</strong>' +
+            'The first draft was fluent, confident, and partly invented. Reflection is a quality gate that catches exactly that failure mode, which is the one most likely to reach a customer and cause a problem.</div>';
+          o.appendChild(d);
+        }, 250 + stages.length * 1000);
+      });
+    },
+    tools: function(){
+      patBody.innerHTML =
+        '<div class="demo-head"><h3>🔧 Tool use</h3><span class="hint">covered in depth in section 5</span></div>' +
+        '<p class="sub">Reflection gives you quality. Tool use gives you capability. Instead of relying only on training data, the model acts as a reasoning engine that knows when to reach outside.</p>' +
+        '<div class="grid-2" style="margin-top:6px">' +
+        '<div class="panel"><div class="panel-title">The loop</div><ol style="margin:0;padding-left:1.2em;font-size:.88rem"><li>Parse the request</li><li>Execute a specific function, such as a search or a database query</li><li>Use that observation to generate the final answer</li></ol></div>' +
+        '<div class="panel"><div class="panel-title">A real shape of this</div><p style="margin:0;font-size:.88rem">An administrative agent documenting client calls: it integrates with back-end systems to retrieve the specific client data and performs the transcription, turning a conversation into a filed record. The conversation becomes a workflow.</p></div>' +
+        '</div>' +
+        '<div class="verdict" style="margin-top:14px"><strong>The test for whether you need it</strong>Ask what happens if the answer must be current, specific to one person, or written somewhere. If any of those are true, no amount of clever prompting substitutes for a tool.</div>';
+    },
+    dynamic: function(){
+      patBody.innerHTML =
+        '<div class="demo-head"><h3>🗺 Dynamic planning</h3><span class="hint">watch it re-plan mid-task</span></div>' +
+        '<p class="sub">Standard agents follow a fixed flowchart. That breaks the moment a request is open-ended. Here the agent acts like a project manager instead.</p>' +
+        '<div class="btn-row" style="margin-bottom:16px"><button class="btn" id="dynRun">▶ \u201cPlan a week-long trip to Japan\u201d</button></div>' +
+        '<div class="panel"><div class="panel-title">Subtasks, written on the fly</div><div id="dynOut"></div></div>' +
+        '<div id="dynNote" style="margin-top:14px"></div>';
+      $("dynRun").addEventListener("click", function(){
+        clearTimers(); this.disabled = true;
+        var o = $("dynOut"); o.innerHTML = ""; $("dynNote").innerHTML = "";
+        var rows = [
+          ["done","Break the request into subtasks","flights, hotels, sightseeing, local transport"],
+          ["done","Spot the dependency","cannot book hotels until flight dates are confirmed, so hotels wait"],
+          ["work","Book flights","only Tuesday departures available in range"],
+          ["stop","New information, re-plan","Tuesday arrival shifts every hotel night by one. Sightseeing day 1 now falls on a Monday closure. Rebuilding the back half of the plan."],
+          ["done","Revised plan ready","hotel nights shifted, museum day moved to day 2, airport transfer rebooked"]
+        ];
+        rows.forEach(function(r, i){
+          later(function(){
+            var d = document.createElement("div");
+            d.className = "step";
+            d.innerHTML = '<span class="tick ' + r[0] + '">' +
+              (r[0]==="done"?"✓":r[0]==="stop"?"↻":"·") + '</span>' +
+              '<span class="step-body"><strong>' + esc(r[1]) + '</strong><span>' + esc(r[2]) + '</span></span>';
+            o.appendChild(d); requestAnimationFrame(function(){ d.classList.add("show"); });
+          }, 250 + i * 950);
+        });
+        later(function(){
+          $("dynNote").innerHTML = '<div class="verdict good"><strong>The dependency graph is the real artifact</strong>' +
+            'It did not just order the steps, it worked out which ones constrain the others, then refined the plan as new information arrived. A fixed flowchart cannot do the fourth row.</div>';
+        }, 250 + rows.length * 950);
+      });
+    },
+    multi: function(){
+      patBody.innerHTML =
+        '<div class="demo-head"><h3>👥 Multi-agent collaboration</h3><span class="hint">the most scalable pattern</span></div>' +
+        '<p class="sub">Dynamic planning works well for one agent. On a big system a single brain gets overwhelmed, the same way a person does. So you assign roles.</p>' +
+        '<div class="roles" id="roleGrid"></div>' +
+        '<div class="btn-row" style="margin:16px 0"><button class="btn" id="cityRun">🚨 Report a traffic accident</button><button class="btn ghost" id="cityReset">Reset</button></div>' +
+        '<div id="cityNote"></div>';
+      var roles = [
+        {k:"boss", n:"🎩 Commanding agent", j:"orchestrator. Receives the request and delegates.", say:"Incident detected at 4th & Pine. Delegating."},
+        {k:"", n:"🚦 Traffic agent", j:"optimized for signals and routing", say:"Lights red on three approaches. Flow stopped."},
+        {k:"", n:"📞 Communication agent", j:"alerts external services", say:"Emergency services notified. ETA 4 min."},
+        {k:"", n:"💰 Finance agent", j:"optimized for numbers and budgets", say:"Overtime spend logged against incident code."},
+        {k:"safe", n:"🚧 Safety agent", j:"monitors every other agent's output in real time", say:"Pedestrian risk high at crossing. Overriding signal plan."},
+        {k:"", n:"🙋 User proxy agent", j:"can pause everything to ask a human for permission", say:"Road closure needs a human sign-off. Holding."}
+      ];
+      function drawRoles(){
+        $("roleGrid").innerHTML = roles.map(function(r, i){
+          return '<div class="role ' + r.k + '" id="role' + i + '">' +
+            '<div class="rname">' + esc(r.n) + '</div>' +
+            '<div class="rjob">' + esc(r.j) + '</div>' +
+            '<div class="rsay" id="say' + i + '"></div></div>';
+        }).join("");
+      }
+      drawRoles();
+      $("cityRun").addEventListener("click", function(){
+        clearTimers(); this.disabled = true; drawRoles(); $("cityNote").innerHTML = "";
+        later(function(){
+          $("role0").classList.add("fire");
+          $("say0").textContent = roles[0].say;
+        }, 200);
+        [1,2,3].forEach(function(i){
+          later(function(){
+            $("role" + i).classList.add("fire");
+            $("say" + i).textContent = roles[i].say;
+          }, 1100);
+        });
+        later(function(){
+          $("role4").classList.add("fire"); $("say4").textContent = roles[4].say;
+        }, 1900);
+        later(function(){
+          $("role5").classList.add("fire"); $("say5").textContent = roles[5].say;
+        }, 2600);
+        later(function(){
+          $("cityNote").innerHTML = '<div class="verdict good"><strong>Look at the timing</strong>' +
+            'Traffic, communication, and finance fired at the same moment, not one after another. One agent would have handled police dispatch, then signal rerouting, then hospital notification, in sequence, while the intersection stayed dangerous. ' +
+            'Two roles here are worth copying into any serious system: a safety agent that watches the others, and a user proxy that can stop everything to ask a person.</div>';
+          $("cityRun").disabled = false;
+        }, 3300);
+      });
+      $("cityReset").addEventListener("click", function(){
+        clearTimers(); drawRoles(); $("cityNote").innerHTML = ""; $("cityRun").disabled = false;
+      });
+    }
+  };
+  Array.prototype.forEach.call(document.querySelectorAll(".pat"), function(btn){
+    btn.addEventListener("click", function(){
+      clearTimers();
+      Array.prototype.forEach.call(document.querySelectorAll(".pat"), function(b){
+        b.setAttribute("aria-expanded", b === btn);
+      });
+      pats[btn.getAttribute("data-pat")]();
+      patBody.scrollIntoView({block:"nearest"});
+    });
+  });
+
+  /* ---------------- 7. MCP math ---------------- */
+  function mcpMath(){
+    var m = +$("sM").value, n = +$("sN").value;
+    $("mVal").textContent = m; $("nVal").textContent = n;
+    var before = m * n, after = m + n;
+    $("beforeNum").textContent = before;
+    $("afterNum").textContent = after;
+    $("beforeEq").textContent = m + " × " + n;
+    $("afterEq").textContent = m + " + " + n;
+    var saved = before - after;
+    if(saved <= 0){
+      $("savings").innerHTML = "At this size the protocol is not buying you much yet. Push either slider up and watch the gap open.";
+    } else {
+      $("savings").innerHTML = "That is <b>" + saved + " fewer integrations</b> to build, test, document, and keep alive when a vendor changes an endpoint.";
+    }
+  }
+  $("sM").addEventListener("input", mcpMath);
+  $("sN").addEventListener("input", mcpMath);
+  mcpMath();
+
+  /* ---------------- 8. framework chooser ---------------- */
+  var chooserQs = [
+    {q:"What matters most on this project?", a:[
+      {t:"Agents built by different companies need to work together", v:"interop"},
+      {t:"I want to control every loop, retry, and pause myself", v:"control"},
+      {t:"I want to describe the jobs and have the system delegate", v:"roles"},
+      {t:"I need an agent that writes code and then runs it", v:"exec"}
+    ]},
+    {q:"Does a human need to approve things mid-run?", a:[
+      {t:"Yes, somebody must be able to say 'is this okay?' before it continues", v:"hitl"},
+      {t:"No, it should run start to finish on its own", v:"auto"}
+    ]},
+    {q:"What are you actually producing?", a:[
+      {t:"A linear content or research workflow", v:"linear"},
+      {t:"Documented software from a one-line prompt", v:"software"},
+      {t:"Data analysis, charts, queries against enterprise systems", v:"data"},
+      {t:"A long-running service with complex branching", v:"service"}
+    ]}
+  ];
+  var picks = {};
+  function drawChooser(){
+    $("chooser").innerHTML = chooserQs.map(function(cq, i){
+      return '<div class="q"><h4>' + (i+1) + '. ' + esc(cq.q) + '</h4><div class="opts">' +
+        cq.a.map(function(a, j){
+          var on = picks[i] === a.v;
+          return '<button class="opt' + (on ? " right" : "") + '" data-q="' + i + '" data-v="' + a.v + '">' + esc(a.t) + '</button>';
+        }).join("") + '</div></div>';
+    }).join("");
+    Array.prototype.forEach.call($("chooser").querySelectorAll(".opt"), function(b){
+      b.addEventListener("click", function(){
+        picks[+b.getAttribute("data-q")] = b.getAttribute("data-v");
+        drawChooser(); recommend();
+      });
+    });
+  }
+  function recommend(){
+    if(Object.keys(picks).length < 3){
+      $("chooseOut").innerHTML = '<div class="verdict"><strong>' + Object.keys(picks).length + ' of 3 answered</strong>Pick one option in each question.</div>';
+      return;
+    }
+    var a = picks[0], b = picks[1], c = picks[2], rec, why, cav;
+    if(a === "interop"){
+      rec = "An agent-to-agent protocol stack, such as Google's ADK and A2A";
+      why = "The value here is the handshake. Think of a hotel booking agent built by one company negotiating an itinerary with a flight agent built by another. They share no code, but a standard lets them discover and talk to each other securely.";
+      cav = "Choose this when being discoverable by the outside world is the requirement. If everything lives inside your own four walls, it is overhead.";
+    } else if(a === "control" || b === "hitl" || c === "service"){
+      rec = "A graph-based framework, such as LangGraph";
+      why = "It treats the agent as a state machine, and its superpower is the loop. A coding agent writes, tests, fails, loops back, fixes, and repeats until it passes. It also handles the pause cleanly, which is what you need when a human has to answer 'is this okay?' before the run continues.";
+      cav = "You build the engine. Expect more code and more decisions than a high-level framework, in exchange for low-level control.";
+    } else if(a === "roles" || c === "linear"){
+      rec = "A role-based framework, such as CrewAI";
+      why = "Instead of coding the loops you hire the staff: define a researcher to gather sources and a writer to draft, give them a mission, and let the framework orchestrate delegation. It is the fastest way to stand up a digital workflow for linear tasks like content production or market scans.";
+      cav = "The abstraction that makes it fast is also the abstraction that gets in your way when you need unusual control flow.";
+    } else if(c === "software"){
+      rec = "An SOP-driven framework, such as MetaGPT";
+      why = "Its distinguishing idea is standard operating procedures. Ask for a small game and it assigns a product manager to write specs, an architect to design the interfaces, and an engineer to write the code, so a one-line prompt becomes a documented output rather than a single file.";
+      cav = "Strong when you want the whole paper trail. Heavy when you wanted a script.";
+    } else {
+      rec = "An enterprise framework with code execution, such as Microsoft's agent framework";
+      why = "This lineage combines enterprise IT connectivity with multi-agent conversation, and its notable trait is code execution: it does not only write code, it runs it in a sandbox and iterates toward a solution. Good fit when the agent must write SQL, execute Python, and visualize results.";
+      cav = "Best when you are already committed to that cloud and identity stack. Less compelling if you are not.";
+    }
+    $("chooseOut").innerHTML =
+      '<div class="verdict good"><strong>' + esc(rec) + '</strong>' + esc(why) + '</div>' +
+      '<div class="verdict warn" style="margin-top:10px"><strong>The honest caveat</strong>' + esc(cav) + '</div>' +
+      '<div class="verdict" style="margin-top:10px"><strong>And the meta-point</strong>These tools will keep changing, and some will not survive the year. The future is not one smart model or one framework, it is the workflow you build around it. Learn the fundamentals and the names become swappable.</div>';
+  }
+  drawChooser(); recommend();
+
+  /* ---------------- 9. grading ---------------- */
+  function gradeAnswer(chosePass){
+    $("gradeOut").innerHTML = chosePass
+      ? '<div class="verdict bad"><strong>Understandable, but no</strong>' +
+        'The answer matched ground truth exactly, so a text-only check passes it. Look at step 1 again: it queried <code>orders_archive_2019</code>. ' +
+        'It got the right answer out of the wrong table, by luck or by a stale ID collision. Tomorrow that same path returns a different customer\u2019s refund. ' +
+        'For agents, right answer plus wrong path is a failed test.</div>'
+      : '<div class="verdict good"><strong>Correct, and for the right reason</strong>' +
+        'The output is accurate and the execution is broken. It read an archive table rather than the live orders table. ' +
+        'This is why agent evals validate intermediate steps: which tool was called, whether the arguments were hallucinated, and whether it recovered when something failed. ' +
+        'If you only grade the final text, this bug ships.</div>';
+    $("gradePass").disabled = true; $("gradeFail").disabled = true;
+  }
+  $("gradePass").addEventListener("click", function(){ gradeAnswer(true); });
+  $("gradeFail").addEventListener("click", function(){ gradeAnswer(false); });
+
+  function mockState(){
+    $("mockOut").innerHTML = $("mockTool").checked
+      ? '<div class="verdict good"><strong>400 tests run. 0 dollars moved.</strong>' +
+        'The harness intercepted every call and returned a fake success signal, so you could check whether the agent handled the confirmation message correctly. ' +
+        'Three cases failed on malformed confirmations, which is exactly what you wanted to find.</div>'
+      : '<div class="verdict bad"><strong>400 real refunds issued.</strong>' +
+        'The tool worked perfectly. That is the problem. You cannot run a tool with real side effects inside a test suite, and discovering this in a retrospective is a bad day. ' +
+        'Mock the tool, assert on the agent\u2019s behavior, keep the money where it is.</div>';
+  }
+  $("mockTool").addEventListener("change", mockState);
+  mockState();
+
+  /* ---------------- 10. circuit breaker ---------------- */
+  var loopTimer = null;
+  $("maxSteps").addEventListener("input", function(){ $("maxVal").textContent = this.value; });
+  function resetLoop(){
+    if(loopTimer) clearInterval(loopTimer);
+    $("stepCount").textContent = "0"; $("tokCount").textContent = "0";
+    $("loopStatus").textContent = "idle"; $("loopStatus").style.color = "";
+    $("loopLog").innerHTML = ""; $("loopMeter").style.width = "0";
+    $("loopVerdict").innerHTML = ""; $("runLoop").disabled = false;
+  }
+  $("runLoop").addEventListener("click", function(){
+    resetLoop();
+    this.disabled = true;
+    var max = +$("maxSteps").value, step = 0, tokens = 0;
+    $("loopStatus").textContent = "running";
+    loopTimer = setInterval(function(){
+      step++;
+      tokens += 1180 + Math.floor(Math.random() * 400);
+      $("stepCount").textContent = step;
+      $("tokCount").textContent = tokens.toLocaleString();
+      $("loopMeter").style.width = Math.min(100, (step / max) * 100) + "%";
+      var line = document.createElement("div");
+      line.style.padding = "2px 0";
+      if(step >= max){
+        clearInterval(loopTimer);
+        line.innerHTML = '<span style="color:var(--rose)">✋ step ' + step + ' · CIRCUIT BREAKER TRIPPED · process killed, fallback message returned</span>';
+        $("loopLog").appendChild(line);
+        $("loopStatus").textContent = "stopped"; $("loopStatus").style.color = "var(--rose)";
+        $("loopVerdict").innerHTML = '<div class="verdict good"><strong>The breaker did its job</strong>' +
+          'The tool was never going to succeed. Without a step limit this runs until something else stops it, and every iteration costs tokens and holds memory. ' +
+          'Roughly ' + tokens.toLocaleString() + ' tokens for zero progress here, and a real incident is measured in hours, not seconds. ' +
+          'Set the limit, kill the process, return a fallback, and log the trace so somebody can see why it kept trying.</div>';
+        $("runLoop").disabled = false;
+        return;
+      }
+      line.innerHTML = '<span style="color:var(--amber)">step ' + step + '</span> · calling inventory_api.check() · ' +
+        '<span style="color:var(--rose)">503 Service Unavailable</span> · retrying with same arguments';
+      $("loopLog").appendChild(line);
+      $("loopLog").parentNode.scrollTop = $("loopLog").parentNode.scrollHeight;
+    }, reduce ? 60 : 420);
+  });
+  $("resetLoop").addEventListener("click", resetLoop);
+
+  /* ---------------- 11. cycle ---------------- */
+  var cyc = [
+    {n:"01", t:"Define the goal", d:"Start from the outcome the work is funded to produce.",
+     more:"Not \u201cbuild an agent.\u201d The use case and the measure of success come first, or you will not be able to tell later whether drift is hurting anything that matters."},
+    {n:"02", t:"Build", d:"Retrieval, agents, tools, guardrails.",
+     more:"This is the part of the work that feels like progress, and it is the smallest share of the total effort over a system\u2019s life."},
+    {n:"03", t:"Deploy", d:"External state, circuit breakers, tracing.",
+     more:"State outside the container, a maximum step limit, and a thought trace for every request. Without the third one you cannot debug the first two."},
+    {n:"04", t:"Monitor", d:"Latency, safety, toxicity, hallucination rate.",
+     more:"Continuous automated evaluation, not a quarterly review. You are watching for degradation that nobody shipped on purpose."},
+    {n:"05", t:"Cycle back", d:"Redefine, re-prompt, or change the model.",
+     more:"When you see drift, you return to step 1. Redefine the use case, update the prompt engineering, or move to a better-fitting model. This is the lifecycle of a living product, not a project with an end date."}
+  ];
+  $("cycle").innerHTML = cyc.map(function(c, i){
+    return '<button class="cy" type="button" data-i="' + i + '" aria-pressed="false">' +
+      '<div class="cyn">' + c.n + '</div><div class="cyt">' + esc(c.t) + '</div>' +
+      '<div class="cyd">' + esc(c.d) + '</div></button>';
+  }).join("");
+  Array.prototype.forEach.call($("cycle").querySelectorAll(".cy"), function(b){
+    b.addEventListener("click", function(){
+      var i = +b.getAttribute("data-i");
+      Array.prototype.forEach.call($("cycle").querySelectorAll(".cy"), function(x){
+        x.setAttribute("aria-pressed", x === b);
+      });
+      $("cycleOut").innerHTML = '<div class="verdict"><strong>' + esc(cyc[i].n + " · " + cyc[i].t) + '</strong>' + esc(cyc[i].more) + '</div>';
+    });
+  });
+
+  /* ---------------- quiz ---------------- */
+  var qs = [
+    {q:"What is the one thing that separates an agent from a plain language model?",
+     a:["It is bigger","It takes action and completes multi-step tasks on your behalf","It is trained on more recent data","It never makes things up"],
+     c:1, e:"Both generate content. Only one of them books the room and sends the email."},
+    {q:"Your agent can reason perfectly about booking a trip but cannot book anything. What is missing?",
+     a:["Planning","Memory","Tools","A bigger context window"],
+     c:2, e:"A brain in a jar. Tools are the hands, and they are what let it touch the outside world."},
+    {q:"Where does long-term agent memory usually live?",
+     a:["In the prompt","In an external vector database, retrieved with RAG","In the model weights","In the browser"],
+     c:1, e:"Short-term memory is the context window. Long-term memory is an external store the agent queries, which is how it goes past what fits in one window."},
+    {q:"When an agent 'calls an API', what does the model itself actually produce?",
+     a:["An HTTP request","Structured output, usually JSON, matching a schema","A database connection","Nothing, it calls the API directly"],
+     c:1, e:"The model writes the order ticket. Your application code is what makes the real network call and feeds the response back."},
+    {q:"An agent returns the correct answer but queried the wrong database table. Your eval should:",
+     a:["Pass it, the answer is right","Fail it, the execution path is broken","Pass it with a warning","Ignore it, this is a data issue"],
+     c:1, e:"Right answer, wrong path, is a failed test. Agent evals validate the intermediate steps, not just the final text."},
+    {q:"You are testing an agent whose tool issues real refunds. What do you do?",
+     a:["Run it on a small sample","Mock the tool and return a fake success signal","Run it in production at off-peak hours","Remove the tool from the agent"],
+     c:1, e:"Intercept the call. You still get to check whether the agent handles the confirmation correctly, and nobody's money moves."},
+    {q:"What problem does a protocol like MCP solve?",
+     a:["Models hallucinating","Writing a custom integration for every model and tool pairing","Slow inference","Prompt injection"],
+     c:1, e:"The M times N problem. One server per data source, and any compliant client plugs in, instead of a bespoke connector for every combination."},
+    {q:"Why is a maximum step circuit breaker not optional in production?",
+     a:["Regulators require it","Agents can loop on a failing tool indefinitely, burning tokens and memory","It makes responses faster","It improves accuracy"],
+     c:1, e:"The tool fails, the agent retries, and nothing in the loop knows to give up. The breaker kills the process and returns a fallback."}
+  ];
+  var answered = {};
+  function drawQuiz(){
+    $("quizBody").innerHTML = qs.map(function(item, i){
+      return '<div class="q"><h4>' + (i+1) + '. ' + esc(item.q) + '</h4><div class="opts">' +
+        item.a.map(function(opt, j){
+          var cls = "opt", dis = "";
+          if(i in answered){
+            dis = " disabled";
+            if(j === item.c) cls += " right";
+            else if(j === answered[i]) cls += " wrong";
+          }
+          return '<button class="' + cls + '" data-q="' + i + '" data-a="' + j + '"' + dis + '>' + esc(opt) + '</button>';
+        }).join("") +
+        '</div><p class="explain' + (i in answered ? " show" : "") + '">' + esc(item.e) + '</p></div>';
+    }).join("");
+    Array.prototype.forEach.call($("quizBody").querySelectorAll(".opt"), function(b){
+      b.addEventListener("click", function(){
+        var i = +b.getAttribute("data-q");
+        if(i in answered) return;
+        answered[i] = +b.getAttribute("data-a");
+        drawQuiz(); updateScore();
+      });
+    });
+  }
+  function updateScore(){
+    var keys = Object.keys(answered);
+    var right = keys.filter(function(k){ return answered[k] === qs[k].c; }).length;
+    if(keys.length === 0){ $("scoreText").textContent = "0 of " + qs.length + " answered"; return; }
+    var txt = right + " right out of " + keys.length + " answered";
+    if(keys.length === qs.length){
+      txt += right === qs.length ? " · all of them. Go build something."
+        : right >= 6 ? " · solid. Re-read the ones you missed."
+        : " · worth a second pass through sections 5 and 9.";
+    }
+    $("scoreText").textContent = txt;
+  }
+  $("resetQuiz").addEventListener("click", function(){
+    answered = {}; drawQuiz(); updateScore();
+    document.getElementById("quiz").scrollIntoView({block:"start"});
+  });
+  drawQuiz(); updateScore();
+
+  /* ---------------- checklist ---------------- */
+  var checks = [
+    ["Can you see the thought trace?","If you cannot read why it made a specific decision on a specific request, you cannot debug it and you cannot defend it to anyone who asks."],
+    ["Where does state live?","Not in the container. If a restart loses the user's context, you have a demo, not a deployment."],
+    ["What is the step limit?","Name the number. Then ask what the fallback message says when the breaker trips."],
+    ["Which tools are mocked in tests?","Any tool with a real side effect, money, mail, deletion, must be intercepted in the test suite. Ask to see it."],
+    ["Where did the golden dataset come from?","Production failure logs, not somebody's imagination. Invented test cases test invented problems."],
+    ["Where does a human stand in the flow?","Find the irreversible step and check that a person confirms it. If nobody does, ask who decided that."],
+    ["What is monitored after launch?","Latency, safety, toxicity, hallucination rate, and the business metric it was funded to move. Drift is the default, not the exception."],
+    ["What does it cost when it loops?","Everyone can tell you the cost per successful run. Fewer can tell you the cost of a bad afternoon."]
+  ];
+  $("checklist").innerHTML = checks.map(function(c, i){
+    return '<li><span class="cbox" role="checkbox" aria-checked="false" tabindex="0" data-i="' + i + '">✓</span>' +
+      '<span><b>' + esc(c[0]) + '</b><br>' + esc(c[1]) + '</span></li>';
+  }).join("");
+  function toggleBox(el){
+    var on = el.classList.toggle("on");
+    el.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  Array.prototype.forEach.call($("checklist").querySelectorAll(".cbox"), function(el){
+    el.addEventListener("click", function(){ toggleBox(el); });
+    el.addEventListener("keydown", function(e){
+      if(e.key === " " || e.key === "Enter"){ e.preventDefault(); toggleBox(el); }
+    });
+  });
+
+  /* ---------------- keep the reader's place across a republish ----------------
+     A new version reloads the page for everyone who has it open. This page holds
+     its state in script (quiz answers, toggles, chooser picks), so it saves and
+     restores that itself rather than losing somebody's half-finished quiz. */
+  var FIELDS = ["cPlan","cMem","cTool","mLong","mShort","mockTool"];
+  var RANGES = ["sM","sN","maxSteps"];
+  var hot = window.claude && window.claude.hot;
+
+  function snapshot(){
+    var s = {mode: document.body.getAttribute("data-mode"), f:{}, r:{}, q:answered, p:picks, c:[]};
+    FIELDS.forEach(function(id){ s.f[id] = $(id).checked; });
+    RANGES.forEach(function(id){ s.r[id] = $(id).value; });
+    Array.prototype.forEach.call($("checklist").querySelectorAll(".cbox"), function(el, i){
+      if(el.classList.contains("on")) s.c.push(i);
+    });
+    return s;
+  }
+  function restore(d){
+    if(!d || typeof d !== "object") return;
+    try{
+      if(d.mode) setMode(d.mode);
+      if(d.f) FIELDS.forEach(function(id){
+        if(id in d.f && $(id)) $(id).checked = !!d.f[id];
+      });
+      if(d.r) RANGES.forEach(function(id){
+        if(id in d.r && $(id)) $(id).value = d.r[id];
+      });
+      bench(); renderFlights(); mockState(); mcpMath();
+      $("maxVal").textContent = $("maxSteps").value;
+      if(d.q){ answered = d.q; drawQuiz(); updateScore(); }
+      if(d.p){ picks = d.p; drawChooser(); recommend(); }
+      if(d.c && d.c.length){
+        var boxes = $("checklist").querySelectorAll(".cbox");
+        d.c.forEach(function(i){ if(boxes[i]) toggleBox(boxes[i]); });
+      }
+    }catch(e){ /* a restore is never worth breaking the page over */ }
+  }
+  if(hot && hot.snapshot) hot.snapshot(snapshot);
+  if(hot && hot.ready) hot.ready(restore);
+})();
+</script>
+</body>
+</html>
